@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>مساعدك السحابي — Qwen, DeepSeek-R1 & Vision</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
-    :root {
+    :root[data-theme="dark"] {
       --bg: #0d1117;
       --panel: #161b22;
       --panel-2: #21262d;
@@ -17,6 +17,21 @@
       --ok: #3fb950;
       --err: #f85149;
       --border: #30363d;
+      --code-bg: #010409;
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f6f8fa;
+      --panel: #ffffff;
+      --panel-2: #eaeef2;
+      --text: #1f2328;
+      --muted: #57606a;
+      --accent: #0969da;
+      --accent-hover: #0550ae;
+      --ok: #1a7f37;
+      --err: #cf222e;
+      --border: #d0d7de;
+      --code-bg: #161b22;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -74,13 +89,13 @@
       touch-action: manipulation;
     }
 
-    .btn:hover { background: #2d333b; }
+    .btn:hover { opacity: 0.9; }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn.primary:hover { background: var(--accent-hover); }
-    .btn.danger { border-color: rgba(248,81,73,0.4); color: #ffa198; }
-    .btn.danger:hover { background: rgba(248,81,73,0.15); }
-    .btn.recording { background: rgba(248,81,73,0.22); border-color: var(--err); color: #ffa198; }
-    .btn.active-toggle { background: rgba(63,185,80,0.18); border-color: var(--ok); color: #7ee787; }
+    .btn.danger { border-color: rgba(248,81,73,0.45); color: var(--err); }
+    .btn.danger:hover { background: rgba(248,81,73,0.12); }
+    .btn.recording { background: rgba(248,81,73,0.2); border-color: var(--err); color: var(--err); }
+    .btn.active-toggle { background: rgba(63,185,80,0.18); border-color: var(--ok); color: var(--ok); }
 
     .sidebar-actions {
       display: grid;
@@ -154,7 +169,7 @@
       z-index: 30;
     }
 
-    .header-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .header-left, .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .menu-toggle { display: none; position: relative; z-index: 50; }
 
     .status-badge {
@@ -257,6 +272,7 @@
       gap: 6px;
       margin-top: 8px;
       justify-content: flex-end;
+      flex-wrap: wrap;
     }
 
     .mini-btn {
@@ -281,27 +297,37 @@
       max-width: 220px;
       max-height: 180px;
       border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.2);
+      border: 1px solid var(--border);
       object-fit: cover;
     }
 
     .table-wrap {
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       margin: 10px 0;
       border: 1px solid var(--border);
       border-radius: 8px;
+      max-width: 100%;
     }
 
     table.md-table {
       width: 100%;
+      min-width: 460px;
       border-collapse: collapse;
       font-size: 0.84rem;
     }
 
     table.md-table th, table.md-table td {
       border: 1px solid var(--border);
-      padding: 7px 10px;
+      padding: 8px 11px;
       text-align: right;
+      white-space: normal;
+      word-break: break-word;
+      min-width: 120px;
+    }
+
+    table.md-table th:last-child, table.md-table td:last-child {
+      min-width: 190px;
     }
 
     table.md-table th {
@@ -322,7 +348,7 @@
     details.think-box summary {
       cursor: pointer;
       font-weight: 600;
-      color: #79c0ff;
+      color: var(--accent);
       user-select: none;
     }
 
@@ -344,9 +370,9 @@
       position: absolute;
       top: 7px;
       right: 8px;
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
+      background: #21262d;
+      color: #e6edf3;
+      border: 1px solid #30363d;
       border-radius: 6px;
       padding: 3px 9px;
       font-size: 0.73rem;
@@ -356,7 +382,8 @@
     .copy-code-btn:hover { background: #30363d; }
 
     .msg pre {
-      background: #010409;
+      background: var(--code-bg);
+      color: #e6edf3;
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 34px 12px 12px;
@@ -481,7 +508,10 @@
         <button class="btn" id="check-health-btn" type="button">فحص الاتصال</button>
         <button class="btn danger" id="shutdown-server-btn" type="button">إيقاف الخادم</button>
       </div>
-      <button class="btn" id="toggle-settings-btn" type="button">الإعدادات والنماذج</button>
+      <div class="header-right">
+        <button class="btn" id="theme-toggle-btn" type="button" title="تبديل الوضع الداكن/الفاتح">🌓 المظهر</button>
+        <button class="btn" id="toggle-settings-btn" type="button">الإعدادات والنماذج</button>
+      </div>
     </header>
 
     <section class="settings-bar open" id="settings-bar">
@@ -545,7 +575,7 @@
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v8";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v9";
     const DEFAULT_SYS_PROMPT =
       "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. كن مباشراً ودقيقاً ولا تكرر الجمل.";
 
@@ -569,6 +599,7 @@
       temperature: 0.3,
       contextTurns: 6,
       shutdownToken: "",
+      theme: "dark",
       systemPrompt: DEFAULT_SYS_PROMPT,
       webSearchEnabled: false,
       chats: [],
@@ -591,6 +622,7 @@
       promptInput: document.getElementById("prompt-input"),
       sendBtn: document.getElementById("send-btn"),
       stopBtn: document.getElementById("stop-btn"),
+      themeToggleBtn: document.getElementById("theme-toggle-btn"),
       toggleSettingsBtn: document.getElementById("toggle-settings-btn"),
       settingsBar: document.getElementById("settings-bar"),
       apiUrlInput: document.getElementById("api-url-input"),
@@ -610,6 +642,11 @@
       micBtn: document.getElementById("mic-btn"),
       attachmentsBar: document.getElementById("attachments-bar")
     };
+
+    function applyTheme() {
+      const t = state.theme === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    }
 
     function isVisionModel(modelName) {
       const m = (modelName || "").toLowerCase();
@@ -673,6 +710,7 @@
         state.activeChatId = state.chats[0].id;
       }
 
+      applyTheme();
       syncInputs();
       syncWebToggleUi();
       renderChatList();
@@ -818,6 +856,18 @@
       }).catch(() => {});
     };
 
+    window.copyMessageText = function(msgIdx, btn) {
+      const chat = getActiveChat();
+      const m = chat?.messages?.[msgIdx];
+      if (!m) return;
+      const cleanText = (m.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+      navigator.clipboard?.writeText(cleanText).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = "تم النسخ";
+        setTimeout(() => { btn.textContent = prev; }, 1400);
+      }).catch(() => {});
+    };
+
     function renderAssistantHtml(rawContent) {
       let thinkPart = "";
       let mainPart = rawContent || "";
@@ -863,8 +913,14 @@
             m.images.map(b64 => `<img src="data:image/jpeg;base64,${b64}" alt="صورة مرفقة" />`).join("") +
             `</div>`;
         }
-        if (m.role === "assistant" && idx === chat.messages.length - 1 && !abortController) {
-          inner += `<div class="msg-actions"><button class="mini-btn" type="button" onclick="regenerateLastResponse()">↻ إعادة توليد</button></div>`;
+        if (m.role === "assistant" && !abortController) {
+          const regenBtn = idx === chat.messages.length - 1
+            ? `<button class="mini-btn" type="button" onclick="regenerateLastResponse()">↻ إعادة توليد</button>`
+            : "";
+          inner += `<div class="msg-actions">
+            <button class="mini-btn" type="button" onclick="copyMessageText(${idx}, this)">نسخ الرد</button>
+            ${regenBtn}
+          </div>`;
         }
         div.innerHTML = inner;
         el.messages.appendChild(div);
@@ -985,15 +1041,23 @@
       });
     }
 
+    function autoSelectVisionModelIfAvailable() {
+      const visionCandidate = installedModels.find(m => isVisionModel(m)) || "qwen2.5vl:3b";
+      el.modelSelect.value = visionCandidate;
+      readSettings();
+    }
+
     el.attachBtn.onclick = () => el.fileInput.click();
 
     el.fileInput.onchange = async (e) => {
       const files = Array.from(e.target.files || []);
+      let addedImage = false;
       for (const file of files) {
         const lower = file.name.toLowerCase();
         if (file.type.startsWith("image/")) {
           const base64 = await compressImageToBase64(file);
           pendingAttachments.push({ kind: "image", name: file.name, base64 });
+          addedImage = true;
         } else if (lower.endsWith(".pdf") || file.type === "application/pdf") {
           const pdfTxt = await extractPdfText(file);
           pendingAttachments.push({ kind: "text", name: file.name, content: pdfTxt });
@@ -1011,6 +1075,11 @@
       }
       el.fileInput.value = "";
       renderAttachments();
+      if (addedImage && !isVisionModel(state.model)) {
+        if (confirm("رفعت صورة والنموذج الحالي لا يدعم الرؤية. هل تريد التحويل إلى نموذج رؤية (Vision) الآن؟")) {
+          autoSelectVisionModelIfAvailable();
+        }
+      }
     };
 
     function setupSpeechRecognition() {
@@ -1178,10 +1247,6 @@
       const imageAtts = pendingAttachments.filter(a => a.kind === "image");
       const textAtts = pendingAttachments.filter(a => a.kind === "text");
       const visionActive = isVisionModel(state.model);
-
-      if (imageAtts.length && !visionActive) {
-        alert("اختر نموذج رؤية مثل qwen2.5vl:3b أو qwen2.5vl:7b لتحليل الصور فعلياً.");
-      }
 
       let composedMessage = rawText || (imageAtts.length ? "صف محتوى الصورة بدقة واستخرج أي نصوص أو أرقام مهمة." : "راجع المرفقات وأجب بدقة.");
       if (textAtts.length) {
@@ -1369,6 +1434,12 @@
       renderChatList();
     };
 
+    el.themeToggleBtn.onclick = () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      applyTheme();
+      saveState();
+    };
+
     el.presetsRow.querySelectorAll(".preset-chip").forEach(btn => {
       btn.onclick = () => {
         const key = btn.dataset.preset;
@@ -1395,6 +1466,15 @@
     document.addEventListener("click", (e) => {
       if (el.sidebar.classList.contains("open") && !el.sidebar.contains(e.target) && e.target !== el.menuBtn) {
         el.sidebar.classList.remove("open");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        createNewChat();
+      } else if (e.key === "Escape" && abortController) {
+        abortController.abort();
       }
     });
 
