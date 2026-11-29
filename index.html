@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مساعدك السحابي — Qwen & DeepSeek-R1</title>
+  <title>مساعدك السحابي — Qwen, DeepSeek-R1 & Vision</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -37,8 +37,8 @@
       flex-direction: column;
       padding: 14px;
       gap: 12px;
-      transition: transform 0.25s ease;
-      z-index: 20;
+      transition: transform 0.22s ease;
+      z-index: 40;
     }
 
     .brand {
@@ -60,6 +60,7 @@
       font-size: 0.84rem;
       cursor: pointer;
       transition: 0.15s;
+      touch-action: manipulation;
     }
 
     .btn:hover { background: #2d333b; }
@@ -67,6 +68,7 @@
     .btn.primary:hover { background: var(--accent-hover); }
     .btn.danger { border-color: rgba(248,81,73,0.4); color: #ffa198; }
     .btn.danger:hover { background: rgba(248,81,73,0.15); }
+    .btn.recording { background: rgba(248,81,73,0.22); border-color: var(--err); color: #ffa198; }
 
     .chat-list {
       flex: 1;
@@ -117,6 +119,8 @@
       display: flex;
       flex-direction: column;
       min-width: 0;
+      position: relative;
+      z-index: 10;
     }
 
     header {
@@ -128,10 +132,12 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
+      position: relative;
+      z-index: 30;
     }
 
     .header-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .menu-toggle { display: none; }
+    .menu-toggle { display: none; position: relative; z-index: 50; }
 
     .status-badge {
       display: inline-flex;
@@ -210,6 +216,21 @@
       width: 100%;
     }
 
+    .msg-images {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .msg-images img {
+      max-width: 220px;
+      max-height: 180px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      object-fit: cover;
+    }
+
     details.think-box {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -250,12 +271,43 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
+    .attachments-bar {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 6px 16px;
+      display: none;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+    .attachments-bar.has-items { display: flex; }
+
+    .att-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      color: var(--text);
+    }
+
+    .att-chip button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
     footer {
       background: var(--panel);
       border-top: 1px solid var(--border);
       padding: 12px 16px;
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: flex-end;
     }
 
@@ -272,6 +324,15 @@
       min-height: 44px;
       max-height: 160px;
       line-height: 1.5;
+    }
+
+    .icon-btn {
+      height: 44px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.88rem;
     }
 
     #send-btn, #stop-btn { height: 44px; padding: 0 16px; font-weight: 600; }
@@ -294,28 +355,29 @@
   <aside id="sidebar">
     <div class="brand">
       <h1>المحادثات</h1>
-      <button class="btn primary" id="new-chat-btn">+ جديدة</button>
+      <button class="btn primary" id="new-chat-btn" type="button">+ جديدة</button>
     </div>
     <div class="chat-list" id="chat-list"></div>
-    <button class="btn danger" id="clear-all-btn">مسح كل المحادثات</button>
+    <button class="btn" id="reset-context-btn" type="button">تقليل السياق (منع الهلوسة)</button>
+    <button class="btn danger" id="clear-all-btn" type="button">مسح كل المحادثات</button>
   </aside>
 
   <main>
     <header>
       <div class="header-left">
-        <button class="btn menu-toggle" id="menu-btn">☰</button>
+        <button class="btn menu-toggle" id="menu-btn" type="button" aria-label="القائمة">☰</button>
         <div class="status-badge">
           <span class="dot" id="status-dot"></span>
           <span id="status-text">غير مفحوص</span>
         </div>
-        <button class="btn" id="check-health-btn">فحص الاتصال</button>
+        <button class="btn" id="check-health-btn" type="button">فحص الاتصال</button>
       </div>
-      <button class="btn" id="toggle-settings-btn">الإعدادات والنماذج</button>
+      <button class="btn" id="toggle-settings-btn" type="button">الإعدادات والنماذج</button>
     </header>
 
     <section class="settings-bar open" id="settings-bar">
       <div class="field" style="grid-column: span 2;">
-        <label for="api-url-input">رابط Cloudflare من Colab (مثال: https://xxxx.trycloudflare.com)</label>
+        <label for="api-url-input">رابط النفق من Colab (مثال: https://xxxx.trycloudflare.com)</label>
         <input type="url" id="api-url-input" placeholder="https://xxxx.trycloudflare.com" dir="ltr" />
       </div>
       <div class="field">
@@ -325,36 +387,51 @@
           <option value="qwen2.5:7b">qwen2.5:7b (متوازن ومباشر)</option>
           <option value="deepseek-r1:1.5b">deepseek-r1:1.5b (استدلال خفيف وسريع)</option>
           <option value="deepseek-r1:7b">deepseek-r1:7b (تفكير واستدلال أعمق)</option>
+          <option value="qwen2.5vl:3b">qwen2.5vl:3b (رؤية وصور خفيف)</option>
+          <option value="qwen2.5vl:7b">qwen2.5vl:7b (رؤية وصور أدق)</option>
         </select>
       </div>
       <div class="field">
-        <label for="temp-input">Temperature (0 - 1.5)</label>
-        <input type="number" id="temp-input" step="0.1" min="0" max="1.5" value="0.6" />
+        <label for="temp-input">Temperature (0 - 1.5، أقل = أقل هلوسة)</label>
+        <input type="number" id="temp-input" step="0.1" min="0" max="1.5" value="0.3" />
+      </div>
+      <div class="field">
+        <label for="context-turns-input">عدد الرسائل المرسلة في السياق</label>
+        <input type="number" id="context-turns-input" step="2" min="2" max="20" value="6" />
       </div>
       <div class="field" style="grid-column: 1 / -1;">
         <label for="system-prompt-input">تعليمات النظام (System Prompt)</label>
-        <input type="text" id="system-prompt-input" value="أنت مساعد ذكي ودقيق وتجيب باللغة العربية بوضوح وعمق." />
+        <input type="text" id="system-prompt-input" value="أنت مساعد دقيق ومباشر. إذا لم تكن متأكداً من معلومة أو لم ترد في السياق أو الصورة فقل ذلك بوضوح ولا تخترع وقائع." />
       </div>
     </section>
 
     <div id="messages"></div>
 
+    <div class="attachments-bar" id="attachments-bar"></div>
+
     <footer>
+      <input type="file" id="file-input" accept=".txt,.md,.csv,.json,.py,.js,.html,.css,.log,image/*" multiple hidden />
+      <button class="btn icon-btn" id="attach-btn" type="button" title="إرفاق ملف أو صورة">📎</button>
+      <button class="btn icon-btn" id="mic-btn" type="button" title="إدخال صوتي بالميكروفون">🎤</button>
       <textarea id="prompt-input" placeholder="اكتب رسالتك هنا... (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea>
-      <button class="btn danger" id="stop-btn">إيقاف</button>
-      <button class="btn primary" id="send-btn">إرسال</button>
+      <button class="btn danger" id="stop-btn" type="button">إيقاف</button>
+      <button class="btn primary" id="send-btn" type="button">إرسال</button>
     </footer>
   </main>
 
   <script>
-    const STORAGE_KEY = "ollama_colab_stream_ui_v2";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v4";
     let abortController = null;
+    let pendingAttachments = [];
+    let recognition = null;
+    let isRecording = false;
 
     let state = {
       apiUrl: "",
       model: "qwen2.5:3b",
-      temperature: 0.6,
-      systemPrompt: "أنت مساعد ذكي ودقيق وتجيب باللغة العربية بوضوح وعمق.",
+      temperature: 0.3,
+      contextTurns: 6,
+      systemPrompt: "أنت مساعد دقيق ومباشر. إذا لم تكن متأكداً من معلومة أو لم ترد في السياق أو الصورة فقل ذلك بوضوح ولا تخترع وقائع.",
       chats: [],
       activeChatId: null
     };
@@ -363,6 +440,7 @@
       sidebar: document.getElementById("sidebar"),
       menuBtn: document.getElementById("menu-btn"),
       newChatBtn: document.getElementById("new-chat-btn"),
+      resetContextBtn: document.getElementById("reset-context-btn"),
       clearAllBtn: document.getElementById("clear-all-btn"),
       chatList: document.getElementById("chat-list"),
       messages: document.getElementById("messages"),
@@ -374,11 +452,21 @@
       apiUrlInput: document.getElementById("api-url-input"),
       modelSelect: document.getElementById("model-select"),
       tempInput: document.getElementById("temp-input"),
+      contextTurnsInput: document.getElementById("context-turns-input"),
       systemPromptInput: document.getElementById("system-prompt-input"),
       checkHealthBtn: document.getElementById("check-health-btn"),
       statusDot: document.getElementById("status-dot"),
-      statusText: document.getElementById("status-text")
+      statusText: document.getElementById("status-text"),
+      fileInput: document.getElementById("file-input"),
+      attachBtn: document.getElementById("attach-btn"),
+      micBtn: document.getElementById("mic-btn"),
+      attachmentsBar: document.getElementById("attachments-bar")
     };
+
+    function isVisionModel(modelName) {
+      const m = (modelName || "").toLowerCase();
+      return m.includes("vl") || m.includes("llava") || m.includes("vision") || m.includes("gemma3");
+    }
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -402,7 +490,8 @@
     function syncInputs() {
       el.apiUrlInput.value = state.apiUrl || "";
       el.modelSelect.value = state.model || "qwen2.5:3b";
-      el.tempInput.value = state.temperature ?? 0.6;
+      el.tempInput.value = state.temperature ?? 0.3;
+      el.contextTurnsInput.value = state.contextTurns ?? 6;
       el.systemPromptInput.value = state.systemPrompt || "";
     }
 
@@ -411,7 +500,8 @@
       cleanUrl = cleanUrl.replace(/\/v1\/chat\/completions$/i, "");
       state.apiUrl = cleanUrl;
       state.model = el.modelSelect.value;
-      state.temperature = parseFloat(el.tempInput.value) || 0.6;
+      state.temperature = Math.min(1.5, Math.max(0, parseFloat(el.tempInput.value) || 0.3));
+      state.contextTurns = Math.min(20, Math.max(2, parseInt(el.contextTurnsInput.value, 10) || 6));
       state.systemPrompt = el.systemPromptInput.value || "";
       saveState();
       return cleanUrl;
@@ -422,7 +512,7 @@
     }
 
     function createNewChat() {
-      const chat = { id: "chat_" + Date.now(), title: "محادثة جديدة", messages: [] };
+      const chat = { id: "chat_" + Date.now(), title: "محادثة جديدة", messages: [], contextStartIdx: 0 };
       state.chats.unshift(chat);
       state.activeChatId = chat.id;
       saveState();
@@ -470,23 +560,23 @@
     }
 
     function formatBasicMarkdown(text) {
-      const escaped = escapeHtml(text);
+      const escaped = escapeHtml(text || "");
       const withCode = escaped.replace(/```([\s\S]*?)```/g, (_, code) => `<pre><code>${code.trim()}</code></pre>`);
       return withCode.replace(/\n/g, "<br>");
     }
 
     function renderAssistantHtml(rawContent) {
       let thinkPart = "";
-      let mainPart = rawContent;
+      let mainPart = rawContent || "";
 
-      const openIdx = rawContent.indexOf("<think>");
-      const closeIdx = rawContent.indexOf("</think>");
+      const openIdx = mainPart.indexOf("<think>");
+      const closeIdx = mainPart.indexOf("</think>");
 
       if (openIdx !== -1 && closeIdx !== -1) {
-        thinkPart = rawContent.slice(openIdx + 7, closeIdx).trim();
-        mainPart = rawContent.slice(closeIdx + 8).trim();
+        thinkPart = mainPart.slice(openIdx + 7, closeIdx).trim();
+        mainPart = mainPart.slice(closeIdx + 8).trim();
       } else if (openIdx !== -1 && closeIdx === -1) {
-        thinkPart = rawContent.slice(openIdx + 7).trim();
+        thinkPart = mainPart.slice(openIdx + 7).trim();
         mainPart = "جاري التفكير...";
       }
 
@@ -507,18 +597,155 @@
       if (!chat || !chat.messages.length) {
         const hint = document.createElement("div");
         hint.className = "msg assistant";
-        hint.textContent = "الصق رابط trycloudflare من Colab ثم اختر النموذج وابدأ المحادثة.";
+        hint.textContent = "الصق رابط النفق من Colab ثم اختر النموذج وابدأ المحادثة.";
         el.messages.appendChild(hint);
         return;
       }
       chat.messages.forEach(m => {
         const div = document.createElement("div");
         div.className = "msg " + m.role;
-        div.innerHTML = m.role === "assistant" ? renderAssistantHtml(m.content) : formatBasicMarkdown(m.content);
+        let inner = m.role === "assistant" ? renderAssistantHtml(m.content) : formatBasicMarkdown(m.content);
+        if (Array.isArray(m.images) && m.images.length) {
+          inner += `<div class="msg-images">` +
+            m.images.map(b64 => `<img src="data:image/jpeg;base64,${b64}" alt="صورة مرفقة" />`).join("") +
+            `</div>`;
+        }
+        div.innerHTML = inner;
         el.messages.appendChild(div);
       });
       el.messages.scrollTop = el.messages.scrollHeight;
     }
+
+    function renderAttachments() {
+      el.attachmentsBar.innerHTML = "";
+      if (!pendingAttachments.length) {
+        el.attachmentsBar.classList.remove("has-items");
+        return;
+      }
+      el.attachmentsBar.classList.add("has-items");
+      pendingAttachments.forEach((att, idx) => {
+        const chip = document.createElement("div");
+        chip.className = "att-chip";
+        const span = document.createElement("span");
+        span.textContent = `${att.kind === "image" ? "🖼️" : "📄"} ${att.name}`;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.textContent = "✕";
+        rm.onclick = () => {
+          pendingAttachments.splice(idx, 1);
+          renderAttachments();
+        };
+        chip.appendChild(span);
+        chip.appendChild(rm);
+        el.attachmentsBar.appendChild(chip);
+      });
+    }
+
+    function compressImageToBase64(file, maxSide = 1024, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              if (width > height) {
+                height = Math.round((height * maxSide) / width);
+                width = maxSide;
+              } else {
+                width = Math.round((width * maxSide) / height);
+                height = maxSide;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL("image/jpeg", quality);
+            resolve(dataUrl.split(",")[1] || "");
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    el.attachBtn.onclick = () => el.fileInput.click();
+
+    el.fileInput.onchange = async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        if (file.type.startsWith("image/")) {
+          const base64 = await compressImageToBase64(file);
+          pendingAttachments.push({ kind: "image", name: file.name, base64 });
+        } else {
+          const textContent = await file.text();
+          pendingAttachments.push({
+            kind: "text",
+            name: file.name,
+            content: textContent.slice(0, 12000)
+          });
+        }
+      }
+      el.fileInput.value = "";
+      renderAttachments();
+    };
+
+    function setupSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return null;
+      const rec = new SpeechRec();
+      rec.lang = "ar-SA";
+      rec.interimResults = true;
+      rec.continuous = false;
+
+      let baseText = "";
+      rec.onstart = () => {
+        isRecording = true;
+        baseText = el.promptInput.value;
+        el.micBtn.classList.add("recording");
+        el.micBtn.textContent = "⏹️";
+      };
+
+      rec.onresult = (event) => {
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        el.promptInput.value = (baseText ? baseText + " " : "") + transcript.trim();
+        el.promptInput.dispatchEvent(new Event("input"));
+      };
+
+      rec.onend = () => {
+        isRecording = false;
+        el.micBtn.classList.remove("recording");
+        el.micBtn.textContent = "🎤";
+      };
+
+      rec.onerror = () => {
+        isRecording = false;
+        el.micBtn.classList.remove("recording");
+        el.micBtn.textContent = "🎤";
+      };
+
+      return rec;
+    }
+
+    el.micBtn.onclick = () => {
+      if (!recognition) recognition = setupSpeechRecognition();
+      if (!recognition) {
+        alert("المتصفح الحالي لا يدعم الإدخال الصوتي المباشر.");
+        return;
+      }
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        recognition.start();
+      }
+    };
 
     function setStatus(type, text) {
       el.statusDot.className = "dot" + (type ? " " + type : "");
@@ -541,33 +768,72 @@
     }
 
     async function sendMessage() {
-      const text = el.promptInput.value.trim();
-      if (!text) return;
+      const rawText = el.promptInput.value.trim();
+      if (!rawText && !pendingAttachments.length) return;
 
       const baseUrl = readSettings();
       if (!baseUrl) {
-        alert("أدخل رابط Cloudflare في الإعدادات أولاً.");
+        alert("أدخل رابط النفق في الإعدادات أولاً.");
         el.settingsBar.classList.add("open");
         return;
       }
 
+      const imageAtts = pendingAttachments.filter(a => a.kind === "image");
+      const textAtts = pendingAttachments.filter(a => a.kind === "text");
+      const visionActive = isVisionModel(state.model);
+
+      if (imageAtts.length && !visionActive) {
+        alert("اختر نموذج رؤية مثل qwen2.5vl:3b أو qwen2.5vl:7b لتحليل الصور فعلياً.");
+      }
+
+      let composedMessage = rawText || (imageAtts.length ? "صف محتوى الصورة بدقة واستخرج أي نصوص أو أرقام مهمة." : "راجع المرفقات وأجب بدقة.");
+      if (textAtts.length) {
+        const docsBlock = textAtts
+          .map(f => `\n--- ملف: ${f.name} ---\n${f.content}`)
+          .join("\n");
+        composedMessage += "\n" + docsBlock;
+      }
+
+      const attachedImages = visionActive ? imageAtts.map(i => i.base64).filter(Boolean) : [];
+
       const chat = getActiveChat();
-      if (chat.messages.length === 0) chat.title = text.slice(0, 32);
-      chat.messages.push({ role: "user", content: text });
+      if (typeof chat.contextStartIdx !== "number") chat.contextStartIdx = 0;
+      if (chat.messages.length === 0) chat.title = (rawText || textAtts[0]?.name || imageAtts[0]?.name || "محادثة").slice(0, 32);
+
+      chat.messages.push({
+        role: "user",
+        content: composedMessage,
+        images: attachedImages.length ? attachedImages : undefined
+      });
+
       el.promptInput.value = "";
       el.promptInput.style.height = "44px";
+      pendingAttachments = [];
+      renderAttachments();
       saveState();
       renderChatList();
       renderMessages();
 
-      const payloadMessages = [];
+      const ollamaMessages = [];
       if (state.systemPrompt.trim()) {
-        payloadMessages.push({ role: "system", content: state.systemPrompt.trim() });
+        ollamaMessages.push({ role: "system", content: state.systemPrompt.trim() });
       }
-      chat.messages.slice(-10).forEach(m => {
-        const cleanPrev = m.content.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
-        payloadMessages.push({ role: m.role, content: cleanPrev });
+
+      const eligible = chat.messages.slice(chat.contextStartIdx, -1).slice(-state.contextTurns);
+      eligible.forEach(m => {
+        const cleanPrev = (m.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+        const item = { role: m.role, content: cleanPrev };
+        if (m.role === "user" && Array.isArray(m.images) && m.images.length && visionActive) {
+          item.images = m.images;
+        }
+        ollamaMessages.push(item);
       });
+
+      const currentUserItem = { role: "user", content: composedMessage };
+      if (attachedImages.length) {
+        currentUserItem.images = attachedImages;
+      }
+      ollamaMessages.push(currentUserItem);
 
       const assistantMsg = { role: "assistant", content: "" };
       chat.messages.push(assistantMsg);
@@ -583,14 +849,14 @@
       abortController = new AbortController();
 
       try {
-        const res = await fetch(`${baseUrl}/v1/chat/completions`, {
+        const res = await fetch(`${baseUrl}/api/chat`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: abortController.signal,
           body: JSON.stringify({
             model: state.model,
-            messages: payloadMessages,
-            temperature: state.temperature,
+            messages: ollamaMessages,
+            options: { temperature: state.temperature },
             stream: true
           })
         });
@@ -614,12 +880,10 @@
 
           for (const line of lines) {
             const trimmed = line.trim();
-            if (!trimmed.startsWith("data:")) continue;
-            const dataStr = trimmed.slice(5).trim();
-            if (dataStr === "[DONE]") continue;
+            if (!trimmed) continue;
             try {
-              const json = JSON.parse(dataStr);
-              const delta = json.choices?.[0]?.delta?.content || "";
+              const json = JSON.parse(trimmed);
+              const delta = json.message?.content || "";
               if (delta) {
                 assistantMsg.content += delta;
                 liveDiv.innerHTML = renderAssistantHtml(assistantMsg.content);
@@ -646,17 +910,40 @@
       }
     }
 
-    el.menuBtn.onclick = () => el.sidebar.classList.toggle("open");
+    el.menuBtn.onclick = (e) => {
+      e.stopPropagation();
+      el.sidebar.classList.toggle("open");
+    };
+
+    el.sidebar.onclick = (e) => e.stopPropagation();
+
+    document.addEventListener("click", (e) => {
+      if (el.sidebar.classList.contains("open") && !el.sidebar.contains(e.target) && e.target !== el.menuBtn) {
+        el.sidebar.classList.remove("open");
+      }
+    });
+
     el.toggleSettingsBtn.onclick = () => el.settingsBar.classList.toggle("open");
     el.newChatBtn.onclick = createNewChat;
+
+    el.resetContextBtn.onclick = () => {
+      const chat = getActiveChat();
+      if (!chat) return;
+      chat.contextStartIdx = chat.messages.length;
+      saveState();
+      el.sidebar.classList.remove("open");
+      alert("تم بدء سياق جديد لهذه المحادثة لتقليل الهلوسة.");
+    };
+
     el.clearAllBtn.onclick = () => {
       if (confirm("مسح جميع المحادثات؟")) { state.chats = []; createNewChat(); }
     };
+
     el.checkHealthBtn.onclick = checkHealth;
     el.sendBtn.onclick = sendMessage;
     el.stopBtn.onclick = () => { if (abortController) abortController.abort(); };
 
-    [el.apiUrlInput, el.modelSelect, el.tempInput, el.systemPromptInput].forEach(inp => {
+    [el.apiUrlInput, el.modelSelect, el.tempInput, el.contextTurnsInput, el.systemPromptInput].forEach(inp => {
       inp.addEventListener("change", readSettings);
     });
 
