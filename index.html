@@ -90,6 +90,7 @@
     }
 
     .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn.primary:hover { background: var(--accent-hover); }
     .btn.danger { border-color: rgba(248,81,73,0.45); color: var(--err); }
@@ -199,6 +200,8 @@
       display: none;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 12px;
+      max-height: 55dvh;
+      overflow-y: auto;
     }
     .settings-bar.open { display: grid; }
 
@@ -212,6 +215,22 @@
       padding: 7px 10px;
       font-size: 0.85rem;
       font-family: inherit;
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .inline-row input, .inline-row select {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .model-manager-status {
+      font-size: 0.76rem;
+      color: var(--muted);
+      min-height: 18px;
     }
 
     .presets-row {
@@ -521,14 +540,25 @@
       </div>
       <div class="field">
         <label for="model-select">النموذج النشط</label>
-        <select id="model-select" dir="ltr">
-          <option value="qwen2.5:7b">qwen2.5:7b (متوازن ومباشر)</option>
-          <option value="qwen2.5:3b">qwen2.5:3b (خفيف وسريع)</option>
-          <option value="deepseek-r1:1.5b">deepseek-r1:1.5b (استدلال خفيف وسريع)</option>
-          <option value="deepseek-r1:7b">deepseek-r1:7b (تفكير واستدلال أعمق)</option>
-          <option value="qwen2.5vl:3b">qwen2.5vl:3b (رؤية وصور خفيف)</option>
-          <option value="qwen2.5vl:7b">qwen2.5vl:7b (رؤية وصور أدق)</option>
-        </select>
+        <div class="inline-row">
+          <select id="model-select" dir="ltr">
+            <option value="qwen2.5:7b">qwen2.5:7b (متوازن ومباشر)</option>
+            <option value="qwen2.5:3b">qwen2.5:3b (خفيف وسريع)</option>
+            <option value="deepseek-r1:1.5b">deepseek-r1:1.5b (استدلال خفيف وسريع)</option>
+            <option value="deepseek-r1:7b">deepseek-r1:7b (تفكير واستدلال أعمق)</option>
+            <option value="qwen2.5vl:3b">qwen2.5vl:3b (رؤية وصور خفيف)</option>
+            <option value="qwen2.5vl:7b">qwen2.5vl:7b (رؤية وصور أدق)</option>
+          </select>
+          <button class="btn danger" id="delete-model-btn" type="button" title="حذف النموذج المحدد من الخادم">حذف</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pull-model-input">سحب نموذج جديد (Ollama)</label>
+        <div class="inline-row">
+          <input type="text" id="pull-model-input" placeholder="مثال: qwen2.5-coder:7b" dir="ltr" />
+          <button class="btn primary" id="pull-model-btn" type="button">سحب</button>
+        </div>
+        <div class="model-manager-status" id="model-manager-status"></div>
       </div>
       <div class="field">
         <label for="temp-input">Temperature (0 - 1.5، أقل = أقل هلوسة)</label>
@@ -575,7 +605,7 @@
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v9";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v10";
     const DEFAULT_SYS_PROMPT =
       "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. كن مباشراً ودقيقاً ولا تكرر الجمل.";
 
@@ -627,6 +657,10 @@
       settingsBar: document.getElementById("settings-bar"),
       apiUrlInput: document.getElementById("api-url-input"),
       modelSelect: document.getElementById("model-select"),
+      deleteModelBtn: document.getElementById("delete-model-btn"),
+      pullModelInput: document.getElementById("pull-model-input"),
+      pullModelBtn: document.getElementById("pull-model-btn"),
+      modelManagerStatus: document.getElementById("model-manager-status"),
       tempInput: document.getElementById("temp-input"),
       contextTurnsInput: document.getElementById("context-turns-input"),
       shutdownTokenInput: document.getElementById("shutdown-token-input"),
@@ -745,6 +779,91 @@
       saveState();
       return cleanUrl;
     }
+
+    el.pullModelBtn.onclick = async () => {
+      const baseUrl = readSettings();
+      if (!baseUrl) return alert("أدخل رابط النفق أولاً.");
+      const modelName = (el.pullModelInput.value || "").trim();
+      if (!modelName) return alert("اكتب اسم النموذج المراد سحبه، مثل: qwen2.5-coder:7b");
+
+      el.pullModelBtn.disabled = true;
+      el.modelManagerStatus.textContent = `جاري سحب ${modelName}...`;
+      try {
+        const res = await fetch(`${baseUrl}/api/pull`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: modelName, stream: true })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const reader = res.body?.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buf = "";
+
+        if (reader) {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            const lines = buf.split("\n");
+            buf = lines.pop() || "";
+            for (const line of lines) {
+              if (!line.trim()) continue;
+              try {
+                const j = JSON.parse(line);
+                if (j.total && j.completed) {
+                  const pct = Math.min(100, Math.round((j.completed / j.total) * 100));
+                  el.modelManagerStatus.textContent = `سحب ${modelName}: ${pct}% (${j.status || ""})`;
+                } else if (j.status) {
+                  el.modelManagerStatus.textContent = `سحب ${modelName}: ${j.status}`;
+                }
+              } catch (_) {}
+            }
+          }
+        }
+
+        el.modelManagerStatus.textContent = `اكتمل سحب ${modelName} بنجاح.`;
+        el.pullModelInput.value = "";
+        state.model = modelName;
+        await checkHealth(true);
+        el.modelSelect.value = modelName;
+        readSettings();
+      } catch (err) {
+        el.modelManagerStatus.textContent = `تعذر سحب ${modelName}: ${err.message}`;
+      } finally {
+        el.pullModelBtn.disabled = false;
+      }
+    };
+
+    el.deleteModelBtn.onclick = async () => {
+      const baseUrl = readSettings();
+      if (!baseUrl) return alert("أدخل رابط النفق أولاً.");
+      const targetModel = el.modelSelect.value;
+      if (!targetModel) return;
+      if (!confirm(`حذف النموذج "${targetModel}" من خادم Colab لتفريغ المساحة؟`)) return;
+
+      el.deleteModelBtn.disabled = true;
+      el.modelManagerStatus.textContent = `جاري حذف ${targetModel}...`;
+      try {
+        const res = await fetch(`${baseUrl}/api/delete`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: targetModel })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const opt = Array.from(el.modelSelect.options).find(o => o.value === targetModel);
+        if (opt && el.modelSelect.options.length > 1) opt.remove();
+        state.model = el.modelSelect.value || "qwen2.5:7b";
+        readSettings();
+        await checkHealth(true);
+        el.modelManagerStatus.textContent = `تم حذف ${targetModel}.`;
+      } catch (err) {
+        el.modelManagerStatus.textContent = `تعذر حذف ${targetModel}: ${err.message}`;
+      } finally {
+        el.deleteModelBtn.disabled = false;
+      }
+    };
 
     function getActiveChat() {
       return state.chats.find(c => c.id === state.activeChatId);
