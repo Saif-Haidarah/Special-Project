@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>واجهة الدردشة — Qwen Colab API</title>
+  <title>مساعدك السحابي — Qwen & DeepSeek-R1</title>
   <style>
     :root {
-      --bg: #0f131a;
-      --panel: #171d28;
-      --panel-2: #1e2635;
-      --text: #e6edf7;
-      --muted: #93a1b5;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --ok: #10b981;
-      --err: #ef4444;
-      --border: #2a3548;
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #21262d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2f81f7;
+      --accent-hover: #1f6feb;
+      --ok: #3fb950;
+      --err: #f85149;
+      --border: #30363d;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,9 +29,8 @@
       overflow: hidden;
     }
 
-    /* الشريط الجانبي */
     aside {
-      width: 290px;
+      width: 280px;
       background: var(--panel);
       border-left: 1px solid var(--border);
       display: flex;
@@ -46,7 +45,6 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--border);
     }
@@ -59,16 +57,16 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 12px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       cursor: pointer;
       transition: 0.15s;
     }
 
-    .btn:hover { background: #263145; }
+    .btn:hover { background: #2d333b; }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn.primary:hover { background: var(--accent-hover); }
-    .btn.danger { border-color: rgba(239,68,68,0.4); color: #fca5a5; }
-    .btn.danger:hover { background: rgba(239,68,68,0.15); }
+    .btn.danger { border-color: rgba(248,81,73,0.4); color: #ffa198; }
+    .btn.danger:hover { background: rgba(248,81,73,0.15); }
 
     .chat-list {
       flex: 1;
@@ -81,10 +79,9 @@
     .chat-item {
       padding: 9px 11px;
       border-radius: 8px;
-      background: transparent;
       border: 1px solid transparent;
       cursor: pointer;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -115,7 +112,6 @@
     }
     .del-btn:hover { color: var(--err); }
 
-    /* المنطقة الرئيسية */
     main {
       flex: 1;
       display: flex;
@@ -134,15 +130,15 @@
       flex-wrap: wrap;
     }
 
-    .header-left { display: flex; align-items: center; gap: 10px; }
+    .header-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .menu-toggle { display: none; }
 
     .status-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.8rem;
-      padding: 4px 10px;
+      font-size: 0.79rem;
+      padding: 5px 10px;
       border-radius: 999px;
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -157,20 +153,19 @@
     .dot.ok { background: var(--ok); }
     .dot.err { background: var(--err); }
 
-    /* لوحة الإعدادات القابلة للطي */
     .settings-bar {
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
       display: none;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 12px;
     }
     .settings-bar.open { display: grid; }
 
     .field { display: flex; flex-direction: column; gap: 5px; }
-    .field label { font-size: 0.78rem; color: var(--muted); }
-    .field input, .field textarea {
+    .field label { font-size: 0.77rem; color: var(--muted); }
+    .field input, .field select {
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
@@ -180,7 +175,6 @@
       font-family: inherit;
     }
 
-    /* منطقة الرسائل */
     #messages {
       flex: 1;
       overflow-y: auto;
@@ -191,15 +185,14 @@
     }
 
     .msg {
-      max-width: 820px;
+      max-width: 840px;
       width: fit-content;
       min-width: 90px;
       padding: 12px 15px;
       border-radius: 12px;
-      line-height: 1.65;
+      line-height: 1.7;
       font-size: 0.94rem;
       word-wrap: break-word;
-      position: relative;
     }
 
     .msg.user {
@@ -214,10 +207,35 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-bottom-left-radius: 4px;
+      width: 100%;
+    }
+
+    details.think-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    details.think-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #79c0ff;
+      user-select: none;
+    }
+
+    details.think-box .think-content {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      white-space: pre-wrap;
     }
 
     .msg pre {
-      background: #090c10;
+      background: #010409;
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px;
@@ -232,7 +250,6 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
-    /* شريط الإدخال */
     footer {
       background: var(--panel);
       border-top: 1px solid var(--border);
@@ -257,7 +274,8 @@
       line-height: 1.5;
     }
 
-    #send-btn { height: 44px; padding: 0 18px; font-weight: 600; }
+    #send-btn, #stop-btn { height: 44px; padding: 0 16px; font-weight: 600; }
+    #stop-btn { display: none; }
 
     @media (max-width: 768px) {
       aside {
@@ -292,25 +310,28 @@
         </div>
         <button class="btn" id="check-health-btn">فحص الاتصال</button>
       </div>
-      <button class="btn" id="toggle-settings-btn">الإعدادات والرابط</button>
+      <button class="btn" id="toggle-settings-btn">الإعدادات والنماذج</button>
     </header>
 
     <section class="settings-bar open" id="settings-bar">
       <div class="field" style="grid-column: span 2;">
-        <label for="api-url-input">رابط الـ API الأساسي (مثال: https://xxxx.trycloudflare.com)</label>
+        <label for="api-url-input">رابط Cloudflare من Colab (مثال: https://xxxx.trycloudflare.com)</label>
         <input type="url" id="api-url-input" placeholder="https://xxxx.trycloudflare.com" dir="ltr" />
       </div>
       <div class="field">
-        <label for="temp-input">Temperature (0 - 1.5)</label>
-        <input type="number" id="temp-input" step="0.1" min="0" max="1.5" value="0.7" />
+        <label for="model-select">النموذج النشط</label>
+        <select id="model-select" dir="ltr">
+          <option value="qwen2.5:7b">qwen2.5:7b (سريع ومباشر)</option>
+          <option value="deepseek-r1:7b">deepseek-r1:7b (تفكير واستدلال)</option>
+        </select>
       </div>
       <div class="field">
-        <label for="max-tokens-input">Max Tokens</label>
-        <input type="number" id="max-tokens-input" min="16" max="1024" value="256" />
+        <label for="temp-input">Temperature (0 - 1.5)</label>
+        <input type="number" id="temp-input" step="0.1" min="0" max="1.5" value="0.6" />
       </div>
       <div class="field" style="grid-column: 1 / -1;">
         <label for="system-prompt-input">تعليمات النظام (System Prompt)</label>
-        <input type="text" id="system-prompt-input" value="أنت مساعد ذكي ودقيق وتجيب بوضوح واختصار مفيد." />
+        <input type="text" id="system-prompt-input" value="أنت مساعد ذكي ودقيق وتجيب باللغة العربية بوضوح وعمق." />
       </div>
     </section>
 
@@ -318,18 +339,20 @@
 
     <footer>
       <textarea id="prompt-input" placeholder="اكتب رسالتك هنا... (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea>
+      <button class="btn danger" id="stop-btn">إيقاف</button>
       <button class="btn primary" id="send-btn">إرسال</button>
     </footer>
   </main>
 
   <script>
-    const STORAGE_KEY = "qwen_colab_ui_v1";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v1";
+    let abortController = null;
 
     let state = {
       apiUrl: "",
-      temperature: 0.7,
-      maxTokens: 256,
-      systemPrompt: "أنت مساعد ذكي ودقيق وتجيب بوضوح واختصار مفيد.",
+      model: "qwen2.5:7b",
+      temperature: 0.6,
+      systemPrompt: "أنت مساعد ذكي ودقيق وتجيب باللغة العربية بوضوح وعمق.",
       chats: [],
       activeChatId: null
     };
@@ -343,11 +366,12 @@
       messages: document.getElementById("messages"),
       promptInput: document.getElementById("prompt-input"),
       sendBtn: document.getElementById("send-btn"),
+      stopBtn: document.getElementById("stop-btn"),
       toggleSettingsBtn: document.getElementById("toggle-settings-btn"),
       settingsBar: document.getElementById("settings-bar"),
       apiUrlInput: document.getElementById("api-url-input"),
+      modelSelect: document.getElementById("model-select"),
       tempInput: document.getElementById("temp-input"),
-      maxTokensInput: document.getElementById("max-tokens-input"),
       systemPromptInput: document.getElementById("system-prompt-input"),
       checkHealthBtn: document.getElementById("check-health-btn"),
       statusDot: document.getElementById("status-dot"),
@@ -361,10 +385,7 @@
     function loadState() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        try {
-          const parsed = JSON.parse(raw);
-          state = { ...state, ...parsed };
-        } catch (_) {}
+        try { state = { ...state, ...JSON.parse(raw) }; } catch (_) {}
       }
       if (!state.chats.length) {
         createNewChat();
@@ -378,17 +399,17 @@
 
     function syncInputs() {
       el.apiUrlInput.value = state.apiUrl || "";
-      el.tempInput.value = state.temperature ?? 0.7;
-      el.maxTokensInput.value = state.maxTokens ?? 256;
+      el.modelSelect.value = state.model || "qwen2.5:7b";
+      el.tempInput.value = state.temperature ?? 0.6;
       el.systemPromptInput.value = state.systemPrompt || "";
     }
 
-    function readSettingsFromInputs() {
+    function readSettings() {
       let cleanUrl = (el.apiUrlInput.value || "").trim().replace(/\/+$/, "");
       cleanUrl = cleanUrl.replace(/\/v1\/chat\/completions$/i, "");
       state.apiUrl = cleanUrl;
-      state.temperature = parseFloat(el.tempInput.value) || 0.7;
-      state.maxTokens = parseInt(el.maxTokensInput.value, 10) || 256;
+      state.model = el.modelSelect.value;
+      state.temperature = parseFloat(el.tempInput.value) || 0.6;
       state.systemPrompt = el.systemPromptInput.value || "";
       saveState();
       return cleanUrl;
@@ -399,11 +420,7 @@
     }
 
     function createNewChat() {
-      const chat = {
-        id: "chat_" + Date.now(),
-        title: "محادثة جديدة",
-        messages: []
-      };
+      const chat = { id: "chat_" + Date.now(), title: "محادثة جديدة", messages: [] };
       state.chats.unshift(chat);
       state.activeChatId = chat.id;
       saveState();
@@ -414,13 +431,8 @@
     function deleteChat(id, e) {
       e.stopPropagation();
       state.chats = state.chats.filter(c => c.id !== id);
-      if (!state.chats.length) {
-        createNewChat();
-        return;
-      }
-      if (state.activeChatId === id) {
-        state.activeChatId = state.chats[0].id;
-      }
+      if (!state.chats.length) return createNewChat();
+      if (state.activeChatId === id) state.activeChatId = state.chats[0].id;
       saveState();
       renderChatList();
       renderMessages();
@@ -438,30 +450,53 @@
           renderMessages();
           el.sidebar.classList.remove("open");
         };
-
         const title = document.createElement("span");
         title.className = "chat-title";
         title.textContent = chat.title;
-
         const del = document.createElement("button");
         del.className = "del-btn";
         del.textContent = "✕";
-        del.title = "حذف المحادثة";
         del.onclick = (e) => deleteChat(chat.id, e);
-
         div.appendChild(title);
         div.appendChild(del);
         el.chatList.appendChild(div);
       });
     }
 
-    function formatContent(text) {
-      const escaped = text
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function formatBasicMarkdown(text) {
+      const escaped = escapeHtml(text);
       const withCode = escaped.replace(/```([\s\S]*?)```/g, (_, code) => `<pre><code>${code.trim()}</code></pre>`);
       return withCode.replace(/\n/g, "<br>");
+    }
+
+    function renderAssistantHtml(rawContent) {
+      let thinkPart = "";
+      let mainPart = rawContent;
+
+      const openIdx = rawContent.indexOf("<think>");
+      const closeIdx = rawContent.indexOf("</think>");
+
+      if (openIdx !== -1 && closeIdx !== -1) {
+        thinkPart = rawContent.slice(openIdx + 7, closeIdx).trim();
+        mainPart = rawContent.slice(closeIdx + 8).trim();
+      } else if (openIdx !== -1 && closeIdx === -1) {
+        thinkPart = rawContent.slice(openIdx + 7).trim();
+        mainPart = "جاري التفكير...";
+      }
+
+      let html = "";
+      if (thinkPart) {
+        html += `<details class="think-box" ${closeIdx === -1 ? "open" : ""}>
+          <summary>عملية التفكير (DeepSeek-R1)</summary>
+          <div class="think-content">${escapeHtml(thinkPart)}</div>
+        </details>`;
+      }
+      html += `<div>${formatBasicMarkdown(mainPart)}</div>`;
+      return html;
     }
 
     function renderMessages() {
@@ -470,34 +505,17 @@
       if (!chat || !chat.messages.length) {
         const hint = document.createElement("div");
         hint.className = "msg assistant";
-        hint.textContent = "أدخل رابط trycloudflare من Colab ثم أرسل رسالتك للبدء.";
+        hint.textContent = "الصق رابط trycloudflare من Colab ثم اختر النموذج (Qwen أو DeepSeek-R1) وابدأ المحادثة.";
         el.messages.appendChild(hint);
         return;
       }
       chat.messages.forEach(m => {
         const div = document.createElement("div");
         div.className = "msg " + m.role;
-        div.innerHTML = formatContent(m.content);
+        div.innerHTML = m.role === "assistant" ? renderAssistantHtml(m.content) : formatBasicMarkdown(m.content);
         el.messages.appendChild(div);
       });
       el.messages.scrollTop = el.messages.scrollHeight;
-    }
-
-    async function checkHealth() {
-      const baseUrl = readSettingsFromInputs();
-      if (!baseUrl) {
-        setStatus("err", "أدخل الرابط أولاً");
-        return;
-      }
-      setStatus("", "جاري الفحص...");
-      try {
-        const res = await fetch(`${baseUrl}/health`);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        setStatus("ok", `متصل (${data.device || "GPU"})`);
-      } catch (err) {
-        setStatus("err", "تعذر الاتصال");
-      }
     }
 
     function setStatus(type, text) {
@@ -505,21 +523,34 @@
       el.statusText.textContent = text;
     }
 
+    async function checkHealth() {
+      const baseUrl = readSettings();
+      if (!baseUrl) return setStatus("err", "أدخل الرابط أولاً");
+      setStatus("", "جاري الفحص...");
+      try {
+        const res = await fetch(`${baseUrl}/api/tags`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const count = data.models ? data.models.length : 0;
+        setStatus("ok", `متصل (${count} نماذج جاهزة)`);
+      } catch (err) {
+        setStatus("err", "تعذر الاتصال");
+      }
+    }
+
     async function sendMessage() {
       const text = el.promptInput.value.trim();
       if (!text) return;
 
-      const baseUrl = readSettingsFromInputs();
+      const baseUrl = readSettings();
       if (!baseUrl) {
-        alert("من فضلك أدخل رابط الـ API الخاص بـ cloudflared في الإعدادات أولاً.");
+        alert("أدخل رابط Cloudflare في الإعدادات أولاً.");
         el.settingsBar.classList.add("open");
         return;
       }
 
       const chat = getActiveChat();
-      if (chat.messages.length === 0) {
-        chat.title = text.slice(0, 32);
-      }
+      if (chat.messages.length === 0) chat.title = text.slice(0, 32);
       chat.messages.push({ role: "user", content: text });
       el.promptInput.value = "";
       el.promptInput.style.height = "44px";
@@ -531,48 +562,85 @@
       if (state.systemPrompt.trim()) {
         payloadMessages.push({ role: "system", content: state.systemPrompt.trim() });
       }
-      chat.messages.slice(-8).forEach(m => payloadMessages.push({ role: m.role, content: m.content }));
+      chat.messages.slice(-10).forEach(m => {
+        const cleanPrev = m.content.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+        payloadMessages.push({ role: m.role, content: cleanPrev });
+      });
 
-      el.sendBtn.disabled = true;
-      el.sendBtn.textContent = "...";
+      const assistantMsg = { role: "assistant", content: "" };
+      chat.messages.push(assistantMsg);
 
-      const loadingDiv = document.createElement("div");
-      loadingDiv.className = "msg assistant";
-      loadingDiv.textContent = "جاري توليد الرد من Colab...";
-      el.messages.appendChild(loadingDiv);
+      const liveDiv = document.createElement("div");
+      liveDiv.className = "msg assistant";
+      liveDiv.textContent = "...";
+      el.messages.appendChild(liveDiv);
       el.messages.scrollTop = el.messages.scrollHeight;
+
+      el.sendBtn.style.display = "none";
+      el.stopBtn.style.display = "inline-block";
+      abortController = new AbortController();
 
       try {
         const res = await fetch(`${baseUrl}/v1/chat/completions`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: abortController.signal,
           body: JSON.stringify({
-            model: "qwen",
+            model: state.model,
             messages: payloadMessages,
             temperature: state.temperature,
-            max_tokens: state.maxTokens
+            stream: true
           })
         });
 
-        const data = await res.json();
-        loadingDiv.remove();
-
         if (!res.ok) {
-          throw new Error(data.detail || ("HTTP " + res.status));
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
         }
 
-        const reply = data?.choices?.[0]?.message?.content || "(رد فارغ)";
-        chat.messages.push({ role: "assistant", content: reply });
-        setStatus("ok", "متصل");
+        setStatus("ok", `متصل (${state.model})`);
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop();
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith("data:")) continue;
+            const dataStr = trimmed.slice(5).trim();
+            if (dataStr === "[DONE]") continue;
+            try {
+              const json = JSON.parse(dataStr);
+              const delta = json.choices?.[0]?.delta?.content || "";
+              if (delta) {
+                assistantMsg.content += delta;
+                liveDiv.innerHTML = renderAssistantHtml(assistantMsg.content);
+                el.messages.scrollTop = el.messages.scrollHeight;
+              }
+            } catch (_) {}
+          }
+        }
+
+        if (!assistantMsg.content) assistantMsg.content = "(لم يصل نص)";
       } catch (err) {
-        loadingDiv.remove();
-        chat.messages.push({ role: "assistant", content: "خطأ أثناء الطلب: " + err.message });
-        setStatus("err", "خطأ في الطلب");
+        if (err.name === "AbortError") {
+          assistantMsg.content += "\n\n[تم إيقاف التوليد]";
+        } else {
+          assistantMsg.content = "خطأ أثناء الطلب: " + err.message;
+          setStatus("err", "خطأ في الاتصال");
+        }
+        liveDiv.innerHTML = renderAssistantHtml(assistantMsg.content);
       } finally {
         saveState();
-        renderMessages();
-        el.sendBtn.disabled = false;
-        el.sendBtn.textContent = "إرسال";
+        el.sendBtn.style.display = "inline-block";
+        el.stopBtn.style.display = "none";
+        abortController = null;
       }
     }
 
@@ -580,23 +648,18 @@
     el.toggleSettingsBtn.onclick = () => el.settingsBar.classList.toggle("open");
     el.newChatBtn.onclick = createNewChat;
     el.clearAllBtn.onclick = () => {
-      if (confirm("هل تريد مسح جميع المحادثات المحفوظة؟")) {
-        state.chats = [];
-        createNewChat();
-      }
+      if (confirm("مسح جميع المحادثات؟")) { state.chats = []; createNewChat(); }
     };
     el.checkHealthBtn.onclick = checkHealth;
     el.sendBtn.onclick = sendMessage;
+    el.stopBtn.onclick = () => { if (abortController) abortController.abort(); };
 
-    [el.apiUrlInput, el.tempInput, el.maxTokensInput, el.systemPromptInput].forEach(inp => {
-      inp.addEventListener("change", readSettingsFromInputs);
+    [el.apiUrlInput, el.modelSelect, el.tempInput, el.systemPromptInput].forEach(inp => {
+      inp.addEventListener("change", readSettings);
     });
 
     el.promptInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-      }
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
     });
 
     el.promptInput.addEventListener("input", () => {
