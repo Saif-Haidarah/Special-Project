@@ -265,6 +265,7 @@
       direction: ltr;
       text-align: left;
       font-size: 0.83rem;
+      line-height: 1.45;
     }
 
     .msg code {
@@ -420,11 +421,12 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "ollama_colab_stream_ui_v4";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v5";
     let abortController = null;
     let pendingAttachments = [];
     let recognition = null;
     let isRecording = false;
+    let installedModels = [];
 
     let state = {
       apiUrl: "",
@@ -556,13 +558,17 @@
     }
 
     function escapeHtml(str) {
-      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
     function formatBasicMarkdown(text) {
       const escaped = escapeHtml(text || "");
-      const withCode = escaped.replace(/```([\s\S]*?)```/g, (_, code) => `<pre><code>${code.trim()}</code></pre>`);
-      return withCode.replace(/\n/g, "<br>");
+      return escaped.split(/```/).map((part, idx) => {
+        if (idx % 2 === 1) {
+          return `<pre><code>${part.replace(/^[a-zA-Z0-9_-]+\n/, "").trim()}</code></pre>`;
+        }
+        return part.replace(/\n/g, "<br>");
+      }).join("");
     }
 
     function renderAssistantHtml(rawContent) {
@@ -760,10 +766,41 @@
         const res = await fetch(`${baseUrl}/api/tags`);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-        const count = data.models ? data.models.length : 0;
-        setStatus("ok", `متصل (${count} نماذج جاهزة)`);
+        installedModels = Array.isArray(data.models) ? data.models.map(m => m.name) : [];
+        const hasSelected = installedModels.includes(state.model);
+        setStatus(
+          "ok",
+          `متصل (${installedModels.length} محمّل)${hasSelected ? "" : " — النموذج غير مسحوب"}`
+        );
       } catch (err) {
         setStatus("err", "تعذر الاتصال");
+      }
+    }
+
+    function consumeStreamLines(lines, assistantMsg, liveDiv) {
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        try {
+          const json = JSON.parse(trimmed);
+          const thinkingDelta = json.message?.thinking || "";
+          const contentDelta = json.message?.content || "";
+          if (thinkingDelta && !assistantMsg.content.includes("<think>")) {
+            assistantMsg.content += "<think>" + thinkingDelta;
+          } else if (thinkingDelta) {
+            assistantMsg.content += thinkingDelta;
+          }
+          if (contentDelta) {
+            if (assistantMsg.content.includes("<think>") && !assistantMsg.content.includes("</think>")) {
+              assistantMsg.content += "</think>";
+            }
+            assistantMsg.content += contentDelta;
+          }
+          if (thinkingDelta || contentDelta) {
+            liveDiv.innerHTML = renderAssistantHtml(assistantMsg.content);
+            el.messages.scrollTop = el.messages.scrollHeight;
+          }
+        } catch (_) {}
       }
     }
 
@@ -876,21 +913,12 @@
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split("\n");
-          buffer = lines.pop();
+          buffer = lines.pop() || "";
+          consumeStreamLines(lines, assistantMsg, liveDiv);
+        }
 
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed) continue;
-            try {
-              const json = JSON.parse(trimmed);
-              const delta = json.message?.content || "";
-              if (delta) {
-                assistantMsg.content += delta;
-                liveDiv.innerHTML = renderAssistantHtml(assistantMsg.content);
-                el.messages.scrollTop = el.messages.scrollHeight;
-              }
-            } catch (_) {}
-          }
+        if (buffer.trim()) {
+          consumeStreamLines([buffer], assistantMsg, liveDiv);
         }
 
         if (!assistantMsg.content) assistantMsg.content = "(لم يصل نص)";
