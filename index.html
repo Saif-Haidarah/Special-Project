@@ -426,6 +426,7 @@
           <span id="status-text">غير مفحوص</span>
         </div>
         <button class="btn" id="check-health-btn" type="button">فحص الاتصال</button>
+        <button class="btn danger" id="shutdown-server-btn" type="button">إيقاف الخادم</button>
       </div>
       <button class="btn" id="toggle-settings-btn" type="button">الإعدادات والنماذج</button>
     </header>
@@ -453,6 +454,10 @@
       <div class="field">
         <label for="context-turns-input">عدد الرسائل المرسلة في السياق</label>
         <input type="number" id="context-turns-input" step="2" min="2" max="20" value="6" />
+      </div>
+      <div class="field">
+        <label for="shutdown-token-input">رمز إيقاف خادم Colab</label>
+        <input type="text" id="shutdown-token-input" placeholder="يظهر في مخرجات Colab" dir="ltr" />
       </div>
       <div class="field" style="grid-column: 1 / -1;">
         <label for="system-prompt-input">تعليمات النظام (System Prompt)</label>
@@ -487,7 +492,7 @@
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v6";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v7";
     const DEFAULT_SYS_PROMPT =
       "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. كن مباشراً ودقيقاً ولا تكرر الجمل.";
 
@@ -509,6 +514,7 @@
       model: "qwen2.5:7b",
       temperature: 0.3,
       contextTurns: 6,
+      shutdownToken: "",
       systemPrompt: DEFAULT_SYS_PROMPT,
       webSearchEnabled: false,
       chats: [],
@@ -536,9 +542,11 @@
       modelSelect: document.getElementById("model-select"),
       tempInput: document.getElementById("temp-input"),
       contextTurnsInput: document.getElementById("context-turns-input"),
+      shutdownTokenInput: document.getElementById("shutdown-token-input"),
       systemPromptInput: document.getElementById("system-prompt-input"),
       presetsRow: document.getElementById("presets-row"),
       checkHealthBtn: document.getElementById("check-health-btn"),
+      shutdownServerBtn: document.getElementById("shutdown-server-btn"),
       statusDot: document.getElementById("status-dot"),
       statusText: document.getElementById("status-text"),
       fileInput: document.getElementById("file-input"),
@@ -622,6 +630,7 @@
       el.modelSelect.value = state.model || "qwen2.5:7b";
       el.tempInput.value = state.temperature ?? 0.3;
       el.contextTurnsInput.value = state.contextTurns ?? 6;
+      el.shutdownTokenInput.value = state.shutdownToken || "";
       el.systemPromptInput.value = state.systemPrompt || DEFAULT_SYS_PROMPT;
     }
 
@@ -632,6 +641,7 @@
       state.model = el.modelSelect.value;
       state.temperature = Math.min(1.5, Math.max(0, parseFloat(el.tempInput.value) || 0.3));
       state.contextTurns = Math.min(20, Math.max(2, parseInt(el.contextTurnsInput.value, 10) || 6));
+      state.shutdownToken = (el.shutdownTokenInput.value || "").trim();
       state.systemPrompt = (el.systemPromptInput.value || "").trim() || DEFAULT_SYS_PROMPT;
       saveState();
       return cleanUrl;
@@ -955,6 +965,36 @@
       }
     }
 
+    el.shutdownServerBtn.onclick = async () => {
+      const baseUrl = readSettings();
+      if (!baseUrl) return alert("أدخل رابط النفق أولاً.");
+      const token = (el.shutdownTokenInput.value || "").trim();
+      if (!token) {
+        return alert("أدخل رمز الإيقاف الذي يظهر في مخرجات خلية Colab أولاً.");
+      }
+      if (!confirm("إيقاف النفق وخادم Ollama في Colab الآن؟")) return;
+      try {
+        const res = await fetch(`${baseUrl}/admin/shutdown`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Shutdown-Token": token
+          },
+          body: JSON.stringify({ token })
+        });
+        if (res.ok) {
+          setStatus("err", "تم إيقاف الخادم");
+          alert("تم إرسال أمر الإيقاف وإغلاق النفق والخدمات في Colab.");
+        } else {
+          const data = await res.json().catch(() => ({}));
+          alert("تعذر الإيقاف: " + (data.error || ("HTTP " + res.status)));
+        }
+      } catch (_) {
+        setStatus("err", "تم إيقاف الخادم");
+        alert("تم إيقاف الخادم وإغلاق النفق.");
+      }
+    };
+
     async function fetchWebContextIfNeeded(baseUrl, queryText) {
       if (!state.webSearchEnabled || !queryText) return "";
       try {
@@ -1246,7 +1286,7 @@
     el.sendBtn.onclick = sendMessage;
     el.stopBtn.onclick = () => { if (abortController) abortController.abort(); };
 
-    [el.apiUrlInput, el.modelSelect, el.tempInput, el.contextTurnsInput, el.systemPromptInput].forEach(inp => {
+    [el.apiUrlInput, el.modelSelect, el.tempInput, el.contextTurnsInput, el.shutdownTokenInput, el.systemPromptInput].forEach(inp => {
       inp.addEventListener("change", readSettings);
     });
 
