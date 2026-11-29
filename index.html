@@ -321,8 +321,10 @@
       <div class="field">
         <label for="model-select">النموذج النشط</label>
         <select id="model-select" dir="ltr">
-          <option value="qwen2.5:7b">qwen2.5:7b (سريع ومباشر)</option>
-          <option value="deepseek-r1:7b">deepseek-r1:7b (تفكير واستدلال)</option>
+          <option value="qwen2.5:3b">qwen2.5:3b (خفيف وسريع)</option>
+          <option value="qwen2.5:7b">qwen2.5:7b (متوازن ومباشر)</option>
+          <option value="deepseek-r1:1.5b">deepseek-r1:1.5b (استدلال خفيف وسريع)</option>
+          <option value="deepseek-r1:7b">deepseek-r1:7b (تفكير واستدلال أعمق)</option>
         </select>
       </div>
       <div class="field">
@@ -345,12 +347,12 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "ollama_colab_stream_ui_v1";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v2";
     let abortController = null;
 
     let state = {
       apiUrl: "",
-      model: "qwen2.5:7b",
+      model: "qwen2.5:3b",
       temperature: 0.6,
       systemPrompt: "أنت مساعد ذكي ودقيق وتجيب باللغة العربية بوضوح وعمق.",
       chats: [],
@@ -399,7 +401,7 @@
 
     function syncInputs() {
       el.apiUrlInput.value = state.apiUrl || "";
-      el.modelSelect.value = state.model || "qwen2.5:7b";
+      el.modelSelect.value = state.model || "qwen2.5:3b";
       el.tempInput.value = state.temperature ?? 0.6;
       el.systemPromptInput.value = state.systemPrompt || "";
     }
@@ -505,7 +507,7 @@
       if (!chat || !chat.messages.length) {
         const hint = document.createElement("div");
         hint.className = "msg assistant";
-        hint.textContent = "الصق رابط trycloudflare من Colab ثم اختر النموذج (Qwen أو DeepSeek-R1) وابدأ المحادثة.";
+        hint.textContent = "الصق رابط trycloudflare من Colab ثم اختر النموذج وابدأ المحادثة.";
         el.messages.appendChild(hint);
         return;
       }
