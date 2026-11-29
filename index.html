@@ -31,7 +31,7 @@
     }
 
     aside {
-      width: 290px;
+      width: 295px;
       background: var(--panel);
       border-left: 1px solid var(--border);
       display: flex;
@@ -51,6 +51,16 @@
     }
 
     .brand h1 { font-size: 1rem; font-weight: 700; }
+
+    #chat-search-input {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      font-family: inherit;
+    }
 
     .btn {
       background: var(--panel-2);
@@ -242,6 +252,24 @@
       width: 100%;
     }
 
+    .msg-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      justify-content: flex-end;
+    }
+
+    .mini-btn {
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+    .mini-btn:hover { color: var(--text); }
+
     .msg-images {
       display: flex;
       gap: 8px;
@@ -255,6 +283,30 @@
       border-radius: 8px;
       border: 1px solid rgba(255,255,255,0.2);
       object-fit: cover;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 10px 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table.md-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    table.md-table th, table.md-table td {
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      text-align: right;
+    }
+
+    table.md-table th {
+      background: var(--panel-2);
+      font-weight: 700;
     }
 
     details.think-box {
@@ -406,6 +458,7 @@
       <h1>المحادثات</h1>
       <button class="btn primary" id="new-chat-btn" type="button">+ جديدة</button>
     </div>
+    <input type="search" id="chat-search-input" placeholder="ابحث في المحادثات..." />
     <div class="chat-list" id="chat-list"></div>
     <div class="sidebar-actions">
       <button class="btn" id="export-json-btn" type="button">تصدير JSON</button>
@@ -492,7 +545,7 @@
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v7";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v8";
     const DEFAULT_SYS_PROMPT =
       "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. كن مباشراً ودقيقاً ولا تكرر الجمل.";
 
@@ -508,6 +561,7 @@
     let recognition = null;
     let isRecording = false;
     let installedModels = [];
+    let chatSearchQuery = "";
 
     let state = {
       apiUrl: "",
@@ -524,6 +578,7 @@
     const el = {
       sidebar: document.getElementById("sidebar"),
       menuBtn: document.getElementById("menu-btn"),
+      chatSearchInput: document.getElementById("chat-search-input"),
       newChatBtn: document.getElementById("new-chat-btn"),
       resetContextBtn: document.getElementById("reset-context-btn"),
       exportJsonBtn: document.getElementById("export-json-btn"),
@@ -623,6 +678,12 @@
       renderChatList();
       renderMessages();
       if (state.apiUrl) checkHealth();
+
+      setInterval(() => {
+        if (state.apiUrl && !abortController) {
+          checkHealth(true);
+        }
+      }, 45000);
     }
 
     function syncInputs() {
@@ -672,7 +733,15 @@
 
     function renderChatList() {
       el.chatList.innerHTML = "";
-      state.chats.forEach(chat => {
+      const q = (chatSearchQuery || "").trim().toLowerCase();
+      const filtered = q
+        ? state.chats.filter(c =>
+            (c.title || "").toLowerCase().includes(q) ||
+            (c.messages || []).some(m => (m.content || "").toLowerCase().includes(q))
+          )
+        : state.chats;
+
+      filtered.forEach(chat => {
         const div = document.createElement("div");
         div.className = "chat-item" + (chat.id === state.activeChatId ? " active" : "");
         div.onclick = () => {
@@ -699,6 +768,34 @@
       return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
+    function renderMarkdownTables(escapedText) {
+      const lines = escapedText.split("\n");
+      const out = [];
+      let i = 0;
+      while (i < lines.length) {
+        if (
+          lines[i].includes("|") &&
+          i + 1 < lines.length &&
+          /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/.test(lines[i + 1])
+        ) {
+          const headers = lines[i].split("|").map(c => c.trim()).filter(Boolean);
+          i += 2;
+          const rows = [];
+          while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") {
+            rows.push(lines[i].split("|").map(c => c.trim()).filter(Boolean));
+            i++;
+          }
+          const thHtml = headers.map(h => `<th>${h}</th>`).join("");
+          const trHtml = rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
+          out.push(`<div class="table-wrap"><table class="md-table"><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`);
+        } else {
+          out.push(lines[i]);
+          i++;
+        }
+      }
+      return out.join("\n");
+    }
+
     function formatBasicMarkdown(text) {
       const escaped = escapeHtml(text || "");
       return escaped.split(/```/).map((part, idx) => {
@@ -706,7 +803,7 @@
           const cleaned = part.replace(/^[a-zA-Z0-9_-]+\n/, "").trim();
           return `<div class="code-block-wrap"><button class="copy-code-btn" type="button" onclick="copyCodeBlock(this)">نسخ</button><pre><code>${cleaned}</code></pre></div>`;
         }
-        return part.replace(/\n/g, "<br>");
+        return renderMarkdownTables(part).replace(/\n/g, "<br>");
       }).join("");
     }
 
@@ -757,7 +854,7 @@
         el.messages.appendChild(hint);
         return;
       }
-      chat.messages.forEach(m => {
+      chat.messages.forEach((m, idx) => {
         const div = document.createElement("div");
         div.className = "msg " + m.role;
         let inner = m.role === "assistant" ? renderAssistantHtml(m.content) : formatBasicMarkdown(m.content);
@@ -766,11 +863,40 @@
             m.images.map(b64 => `<img src="data:image/jpeg;base64,${b64}" alt="صورة مرفقة" />`).join("") +
             `</div>`;
         }
+        if (m.role === "assistant" && idx === chat.messages.length - 1 && !abortController) {
+          inner += `<div class="msg-actions"><button class="mini-btn" type="button" onclick="regenerateLastResponse()">↻ إعادة توليد</button></div>`;
+        }
         div.innerHTML = inner;
         el.messages.appendChild(div);
       });
       el.messages.scrollTop = el.messages.scrollHeight;
     }
+
+    window.regenerateLastResponse = async function() {
+      if (abortController) return;
+      const chat = getActiveChat();
+      if (!chat || chat.messages.length < 2) return;
+      const lastMsg = chat.messages[chat.messages.length - 1];
+      if (lastMsg.role !== "assistant") return;
+      const prevUserIdx = chat.messages.length - 2;
+      const prevUserMsg = chat.messages[prevUserIdx];
+      if (!prevUserMsg || prevUserMsg.role !== "user") return;
+
+      chat.messages.splice(prevUserIdx, 2);
+      saveState();
+      renderMessages();
+
+      el.promptInput.value = prevUserMsg.content || "";
+      if (Array.isArray(prevUserMsg.images) && prevUserMsg.images.length) {
+        pendingAttachments = prevUserMsg.images.map((b64, i) => ({
+          kind: "image",
+          name: `image_${i + 1}.jpg`,
+          base64: b64
+        }));
+        renderAttachments();
+      }
+      await sendMessage();
+    };
 
     function renderAttachments() {
       el.attachmentsBar.innerHTML = "";
@@ -945,12 +1071,12 @@
       el.statusText.textContent = text;
     }
 
-    async function checkHealth() {
+    async function checkHealth(silent = false) {
       const baseUrl = readSettings();
       if (!baseUrl) return setStatus("err", "أدخل الرابط أولاً");
-      setStatus("", "جاري الفحص...");
+      if (!silent) setStatus("", "جاري الفحص...");
       try {
-        const res = await fetch(`${baseUrl}/api/tags`);
+        const res = await fetch(`${baseUrl}/api/tags`, { signal: AbortSignal.timeout(8000) });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         installedModels = Array.isArray(data.models) ? data.models.map(m => m.name) : [];
@@ -961,7 +1087,7 @@
           `متصل (${installedModels.length} محمّل)${hasSelected ? "" : " — النموذج غير مسحوب"}`
         );
       } catch (err) {
-        setStatus("err", "تعذر الاتصال");
+        setStatus("err", "تعذر الاتصال (قد تكون جلسة Colab توقفت)");
       }
     }
 
@@ -1182,6 +1308,7 @@
         el.sendBtn.style.display = "inline-block";
         el.stopBtn.style.display = "none";
         abortController = null;
+        renderMessages();
       }
     }
 
@@ -1237,6 +1364,11 @@
       downloadFile(`${chat.title.replace(/[^\w\u0600-\u06FF-]+/g, "_") || "chat"}.md`, "text/markdown;charset=utf-8", md);
     };
 
+    el.chatSearchInput.oninput = (e) => {
+      chatSearchQuery = e.target.value || "";
+      renderChatList();
+    };
+
     el.presetsRow.querySelectorAll(".preset-chip").forEach(btn => {
       btn.onclick = () => {
         const key = btn.dataset.preset;
@@ -1282,7 +1414,7 @@
       if (confirm("مسح جميع المحادثات؟")) { state.chats = []; createNewChat(); }
     };
 
-    el.checkHealthBtn.onclick = checkHealth;
+    el.checkHealthBtn.onclick = () => checkHealth(false);
     el.sendBtn.onclick = sendMessage;
     el.stopBtn.onclick = () => { if (abortController) abortController.abort(); };
 
