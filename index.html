@@ -200,14 +200,14 @@
       display: none;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 12px;
-      max-height: 55dvh;
+      max-height: 60dvh;
       overflow-y: auto;
     }
     .settings-bar.open { display: grid; }
 
     .field { display: flex; flex-direction: column; gap: 5px; }
     .field label { font-size: 0.77rem; color: var(--muted); }
-    .field input, .field select {
+    .field input, .field select, .field textarea {
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
@@ -292,6 +292,12 @@
       margin-top: 8px;
       justify-content: flex-end;
       flex-wrap: wrap;
+    }
+
+    .msg.user .mini-btn {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      border-color: rgba(255,255,255,0.3);
     }
 
     .mini-btn {
@@ -572,6 +578,14 @@
         <label for="shutdown-token-input">رمز إيقاف خادم Colab</label>
         <input type="text" id="shutdown-token-input" placeholder="يظهر في مخرجات Colab" dir="ltr" />
       </div>
+      <div class="field">
+        <label for="access-key-input">مفتاح الوصول للخادم (اختياري)</label>
+        <input type="text" id="access-key-input" placeholder="إذا فعّلته في الباك-إند" dir="ltr" />
+      </div>
+      <div class="field" style="grid-column: 1 / -1;">
+        <label for="memory-notes-input">ذاكرة دائمة مختصرة (تُضمّن تلقائياً في التعليمات)</label>
+        <textarea id="memory-notes-input" rows="2" placeholder="مثال: أفضّل شروحات مختصرة ومباشرة وأكواد كاملة بدون اختصار..."></textarea>
+      </div>
       <div class="field" style="grid-column: 1 / -1;">
         <label for="system-prompt-input">تعليمات النظام (System Prompt)</label>
         <input type="text" id="system-prompt-input" />
@@ -605,7 +619,7 @@
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v10";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v11";
     const DEFAULT_SYS_PROMPT =
       "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. كن مباشراً ودقيقاً ولا تكرر الجمل.";
 
@@ -629,6 +643,8 @@
       temperature: 0.3,
       contextTurns: 6,
       shutdownToken: "",
+      accessKey: "",
+      memoryNotes: "",
       theme: "dark",
       systemPrompt: DEFAULT_SYS_PROMPT,
       webSearchEnabled: false,
@@ -664,6 +680,8 @@
       tempInput: document.getElementById("temp-input"),
       contextTurnsInput: document.getElementById("context-turns-input"),
       shutdownTokenInput: document.getElementById("shutdown-token-input"),
+      accessKeyInput: document.getElementById("access-key-input"),
+      memoryNotesInput: document.getElementById("memory-notes-input"),
       systemPromptInput: document.getElementById("system-prompt-input"),
       presetsRow: document.getElementById("presets-row"),
       checkHealthBtn: document.getElementById("check-health-btn"),
@@ -676,6 +694,14 @@
       micBtn: document.getElementById("mic-btn"),
       attachmentsBar: document.getElementById("attachments-bar")
     };
+
+    function getAuthHeaders(extra = {}) {
+      const headers = { ...extra };
+      if (state.accessKey) {
+        headers["X-Access-Key"] = state.accessKey;
+      }
+      return headers;
+    }
 
     function applyTheme() {
       const t = state.theme === "light" ? "light" : "dark";
@@ -764,6 +790,8 @@
       el.tempInput.value = state.temperature ?? 0.3;
       el.contextTurnsInput.value = state.contextTurns ?? 6;
       el.shutdownTokenInput.value = state.shutdownToken || "";
+      el.accessKeyInput.value = state.accessKey || "";
+      el.memoryNotesInput.value = state.memoryNotes || "";
       el.systemPromptInput.value = state.systemPrompt || DEFAULT_SYS_PROMPT;
     }
 
@@ -775,6 +803,8 @@
       state.temperature = Math.min(1.5, Math.max(0, parseFloat(el.tempInput.value) || 0.3));
       state.contextTurns = Math.min(20, Math.max(2, parseInt(el.contextTurnsInput.value, 10) || 6));
       state.shutdownToken = (el.shutdownTokenInput.value || "").trim();
+      state.accessKey = (el.accessKeyInput.value || "").trim();
+      state.memoryNotes = (el.memoryNotesInput.value || "").trim().slice(0, 1200);
       state.systemPrompt = (el.systemPromptInput.value || "").trim() || DEFAULT_SYS_PROMPT;
       saveState();
       return cleanUrl;
@@ -791,7 +821,7 @@
       try {
         const res = await fetch(`${baseUrl}/api/pull`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ name: modelName, stream: true })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -847,7 +877,7 @@
       try {
         const res = await fetch(`${baseUrl}/api/delete`, {
           method: "DELETE",
-          headers: { "Content-Type": "application/json" },
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ name: targetModel })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -987,6 +1017,49 @@
       }).catch(() => {});
     };
 
+    window.speakMessageText = function(msgIdx, btn) {
+      if (!("speechSynthesis" in window)) {
+        return alert("المتصفح الحالي لا يدعم تحويل النص إلى صوت.");
+      }
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        btn.textContent = "🔊 استماع";
+        return;
+      }
+      const chat = getActiveChat();
+      const m = chat?.messages?.[msgIdx];
+      if (!m) return;
+      const cleanText = (m.content || "")
+        .replace(/<think>[\s\S]*?<\/think>/g, "")
+        .replace(/```[\s\S]*?```/g, " مقطع برمجي ")
+        .trim()
+        .slice(0, 2500);
+      if (!cleanText) return;
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      utter.lang = "ar-SA";
+      utter.rate = 1.0;
+      utter.onend = () => { btn.textContent = "🔊 استماع"; };
+      utter.onerror = () => { btn.textContent = "🔊 استماع"; };
+      btn.textContent = "⏹️ إيقاف الصوت";
+      window.speechSynthesis.speak(utter);
+    };
+
+    window.editUserMessage = function(msgIdx) {
+      if (abortController) return;
+      const chat = getActiveChat();
+      const m = chat?.messages?.[msgIdx];
+      if (!m || m.role !== "user") return;
+      const docSplitIdx = (m.content || "").indexOf("\n--- ملف:");
+      const cleanPrompt = docSplitIdx !== -1 ? m.content.slice(0, docSplitIdx).trim() : (m.content || "");
+      chat.messages.splice(msgIdx);
+      saveState();
+      renderChatList();
+      renderMessages();
+      el.promptInput.value = cleanPrompt;
+      el.promptInput.focus();
+      el.promptInput.dispatchEvent(new Event("input"));
+    };
+
     function renderAssistantHtml(rawContent) {
       let thinkPart = "";
       let mainPart = rawContent || "";
@@ -1032,11 +1105,15 @@
             m.images.map(b64 => `<img src="data:image/jpeg;base64,${b64}" alt="صورة مرفقة" />`).join("") +
             `</div>`;
         }
+        if (m.role === "user" && !abortController) {
+          inner += `<div class="msg-actions"><button class="mini-btn" type="button" onclick="editUserMessage(${idx})">✎ تعديل</button></div>`;
+        }
         if (m.role === "assistant" && !abortController) {
           const regenBtn = idx === chat.messages.length - 1
             ? `<button class="mini-btn" type="button" onclick="regenerateLastResponse()">↻ إعادة توليد</button>`
             : "";
           inner += `<div class="msg-actions">
+            <button class="mini-btn" type="button" onclick="speakMessageText(${idx}, this)">🔊 استماع</button>
             <button class="mini-btn" type="button" onclick="copyMessageText(${idx}, this)">نسخ الرد</button>
             ${regenBtn}
           </div>`;
@@ -1098,6 +1175,36 @@
       });
     }
 
+    function selectRelevantChunks(text, query, chunkSize = 1800, maxChunks = 4) {
+      if (!text || text.length <= 9000) return text;
+      const chunks = [];
+      for (let i = 0; i < text.length; i += chunkSize) {
+        chunks.push(text.slice(i, i + chunkSize));
+      }
+      const terms = (query || "")
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}_]+/u)
+        .filter(t => t.length >= 2);
+
+      if (!terms.length) {
+        return chunks.slice(0, maxChunks).join("\n\n...\n\n");
+      }
+
+      const scored = chunks.map((ch, idx) => {
+        const low = ch.toLowerCase();
+        let score = 0;
+        terms.forEach(term => {
+          if (low.includes(term)) score += 1;
+        });
+        return { idx, ch, score };
+      });
+
+      scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
+      const top = scored.slice(0, maxChunks).sort((a, b) => a.idx - b.idx);
+      return `[تم اختيار المقاطع الأكثر صلة من أصل ${chunks.length} مقاطع]\n\n` +
+        top.map(item => `--- مقطع ${item.idx + 1} ---\n${item.ch}`).join("\n\n");
+    }
+
     function summarizeCsvText(csvText, fileName) {
       const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
       if (!lines.length) return `ملف ${fileName} فارغ.`;
@@ -1114,7 +1221,7 @@
       }
       const buf = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-      const maxPages = Math.min(pdf.numPages, 15);
+      const maxPages = Math.min(pdf.numPages, 25);
       let out = `ملف PDF: ${file.name} (إجمالي الصفحات: ${pdf.numPages}، المقروء: ${maxPages})\n\n`;
       for (let p = 1; p <= maxPages; p++) {
         const page = await pdf.getPage(p);
@@ -1123,9 +1230,9 @@
         if (pageText) {
           out += `[صفحة ${p}]\n${pageText}\n\n`;
         }
-        if (out.length > 12000) break;
+        if (out.length > 35000) break;
       }
-      return out.slice(0, 12000);
+      return out.slice(0, 35000);
     }
 
     function compressImageToBase64(file, maxSide = 1024, quality = 0.82) {
@@ -1188,7 +1295,7 @@
           pendingAttachments.push({
             kind: "text",
             name: file.name,
-            content: textContent.slice(0, 12000)
+            content: textContent.slice(0, 35000)
           });
         }
       }
@@ -1264,7 +1371,10 @@
       if (!baseUrl) return setStatus("err", "أدخل الرابط أولاً");
       if (!silent) setStatus("", "جاري الفحص...");
       try {
-        const res = await fetch(`${baseUrl}/api/tags`, { signal: AbortSignal.timeout(8000) });
+        const res = await fetch(`${baseUrl}/api/tags`, {
+          headers: getAuthHeaders(),
+          signal: AbortSignal.timeout(8000)
+        });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         installedModels = Array.isArray(data.models) ? data.models.map(m => m.name) : [];
@@ -1290,10 +1400,10 @@
       try {
         const res = await fetch(`${baseUrl}/admin/shutdown`, {
           method: "POST",
-          headers: {
+          headers: getAuthHeaders({
             "Content-Type": "application/json",
             "X-Shutdown-Token": token
-          },
+          }),
           body: JSON.stringify({ token })
         });
         if (res.ok) {
@@ -1316,7 +1426,10 @@
         const endpoint = urlMatch
           ? `${baseUrl}/web/fetch?url=${encodeURIComponent(urlMatch[0])}`
           : `${baseUrl}/web/search?q=${encodeURIComponent(queryText)}`;
-        const res = await fetch(endpoint, { signal: AbortSignal.timeout(12000) });
+        const res = await fetch(endpoint, {
+          headers: getAuthHeaders(),
+          signal: AbortSignal.timeout(12000)
+        });
         if (!res.ok) return "";
         const data = await res.json();
         return (data.context || "").slice(0, 5000);
@@ -1370,7 +1483,7 @@
       let composedMessage = rawText || (imageAtts.length ? "صف محتوى الصورة بدقة واستخرج أي نصوص أو أرقام مهمة." : "راجع المرفقات وأجب بدقة.");
       if (textAtts.length) {
         const docsBlock = textAtts
-          .map(f => `\n--- ملف: ${f.name} ---\n${f.content}`)
+          .map(f => `\n--- ملف: ${f.name} ---\n${selectRelevantChunks(f.content, rawText)}`)
           .join("\n");
         composedMessage += "\n" + docsBlock;
       }
@@ -1401,9 +1514,13 @@
       }
 
       const ollamaMessages = [];
-      const sysText = webContext
-        ? `${state.systemPrompt}\n\nمعلومات مستخرجة من الويب (اعتمد عليها إذا كانت ذات صلة ولا تخترع غيرها):\n${webContext}`
-        : state.systemPrompt;
+      let sysText = state.systemPrompt;
+      if (state.memoryNotes) {
+        sysText += `\n\nملاحظات ذاكرة دائمة:\n${state.memoryNotes}`;
+      }
+      if (webContext) {
+        sysText += `\n\nمعلومات مستخرجة من الويب (اعتمد عليها إذا كانت ذات صلة ولا تخترع غيرها):\n${webContext}`;
+      }
 
       if (sysText.trim()) {
         ollamaMessages.push({ role: "system", content: sysText.trim() });
@@ -1441,7 +1558,7 @@
       try {
         const res = await fetch(`${baseUrl}/api/chat`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
           signal: abortController.signal,
           body: JSON.stringify({
             model: state.model,
@@ -1592,8 +1709,11 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         createNewChat();
-      } else if (e.key === "Escape" && abortController) {
-        abortController.abort();
+      } else if (e.key === "Escape") {
+        if (abortController) abortController.abort();
+        if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
+          window.speechSynthesis.cancel();
+        }
       }
     });
 
@@ -1617,7 +1737,16 @@
     el.sendBtn.onclick = sendMessage;
     el.stopBtn.onclick = () => { if (abortController) abortController.abort(); };
 
-    [el.apiUrlInput, el.modelSelect, el.tempInput, el.contextTurnsInput, el.shutdownTokenInput, el.systemPromptInput].forEach(inp => {
+    [
+      el.apiUrlInput,
+      el.modelSelect,
+      el.tempInput,
+      el.contextTurnsInput,
+      el.shutdownTokenInput,
+      el.accessKeyInput,
+      el.memoryNotesInput,
+      el.systemPromptInput
+    ].forEach(inp => {
       inp.addEventListener("change", readSettings);
     });
 
