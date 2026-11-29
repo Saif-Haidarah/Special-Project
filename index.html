@@ -474,20 +474,33 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function loadState() {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        try { state = { ...state, ...JSON.parse(raw) }; } catch (_) {}
+   async function loadState() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try { state = { ...state, ...JSON.parse(raw) }; } catch (_) {}
+  }
+
+  try {
+    const res = await fetch(`./config.json?t=${Date.now()}`, { cache: "no-store" });
+    if (res.ok) {
+      const cfg = await res.json();
+      if (cfg && cfg.apiUrl) {
+        state.apiUrl = cfg.apiUrl.trim();
+        saveState();
       }
-      if (!state.chats.length) {
-        createNewChat();
-      } else if (!state.activeChatId || !state.chats.some(c => c.id === state.activeChatId)) {
-        state.activeChatId = state.chats[0].id;
-      }
-      syncInputs();
-      renderChatList();
-      renderMessages();
     }
+  } catch (_) {}
+
+  if (!state.chats.length) {
+    createNewChat();
+  } else if (!state.activeChatId || !state.chats.some(c => c.id === state.activeChatId)) {
+    state.activeChatId = state.chats[0].id;
+  }
+  syncInputs();
+  renderChatList();
+  renderMessages();
+  if (state.apiUrl) checkHealth();
+}
 
     function syncInputs() {
       el.apiUrlInput.value = state.apiUrl || "";
