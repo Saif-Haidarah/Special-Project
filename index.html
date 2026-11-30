@@ -923,7 +923,7 @@
       if (btn) btn.style.display = "inline-flex";
     });
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v19";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v20";
     const DEFAULT_SYS_PROMPT =
       "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. نظّم إجابتك بعناوين واضحة وفقرات مريحة للقراءة دون تكرار أو حشو. لا تختلق روابط أو مصادر غير موجودة.";
 
@@ -968,27 +968,9 @@
     let state = {
       activeProfile: "ollama",
       profiles: {
-        ollama: {
-          provider: "ollama",
-          apiUrl: "",
-          apiKey: "",
-          model: "qwen2.5:7b",
-          customModel: ""
-        },
-        groq: {
-          provider: "openai",
-          apiUrl: "https://api.groq.com/openai/v1",
-          apiKey: "",
-          model: "llama-3.1-8b-instant",
-          customModel: ""
-        },
-        openrouter: {
-          provider: "openai",
-          apiUrl: "https://openrouter.ai/api/v1",
-          apiKey: "",
-          model: "openrouter/free",
-          customModel: ""
-        }
+        ollama: { provider: "ollama", apiUrl: "", apiKey: "", model: "qwen2.5:7b", customModel: "" },
+        groq: { provider: "openai", apiUrl: "https://api.groq.com/openai/v1", apiKey: "", model: "llama-3.1-8b-instant", customModel: "" },
+        openrouter: { provider: "openai", apiUrl: "https://openrouter.ai/api/v1", apiKey: "", model: "openrouter/free", customModel: "" }
       },
       provider: "ollama",
       apiUrl: "",
@@ -1204,7 +1186,7 @@
     function getAuthHeaders(extra = {}) {
       const headers = { ...extra };
       if (state.provider === "openai") {
-        if (state.apiKey) headers["Authorization"] = `Bearer ${state.apiKey}`; if ((state.apiUrl \vert{}\vert{} "").includes("openrouter.ai")) { headers["HTTP-Referer"] = window.location.origin; headers["X-Title"] = "Personal AI Assistant"; } } else if (state.accessKey) { headers["X-Access-Key"] = state.accessKey; } return headers; }  function applyTheme() { const t = state.theme === "light" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); const metaTheme = document.querySelector('meta[name="theme-color"]'); if (metaTheme) metaTheme.setAttribute("content", t === "light" ? "#ffffff" : "#0d1117"); }  function isVisionModel(modelName) { const m = (modelName \vert{}\vert{} "").toLowerCase(); return m.includes("vl") \vert{}\vert{} m.includes("llava") \vert{}\vert{} m.includes("vision") \vert{}\vert{} m.includes("gemma3"); }  function saveState() { saveCurrentIntoProfile(); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }  function syncWebToggleUi() { if (state.webSearchEnabled) { el.webToggleBtn.classList.add("active"); el.webStateBadge.textContent = "مفعّل"; } else { el.webToggleBtn.classList.remove("active"); el.webStateBadge.textContent = "متوقف"; } }  async function loadState() { const raw = localStorage.getItem(STORAGE_KEY) \vert{}\vert{} localStorage.getItem("ollama_colab_stream_ui_v18") \vert{}\vert{} localStorage.getItem("ollama_colab_stream_ui_v17"); if (raw) { try { const parsed = JSON.parse(raw); state = { ...state, ...parsed, profiles: { ...state.profiles, ...(parsed.profiles \vert{}\vert{} {}) } }; } catch (_) {} }  if (!state.systemPrompt \vert{}\vert{} !state.systemPrompt.trim()) { state.systemPrompt = DEFAULT_SYS_PROMPT; }  const ollamaProf = state.profiles.ollama \vert{}\vert{} {}; if (!ollamaProf.apiUrl && state.provider === "ollama" && state.apiUrl) { ollamaProf.apiUrl = state.apiUrl; }  try { const res = await fetch(`./config.json?t=${Date.now()}`, { cache: "no-store" });
+        if (state.apiKey) headers["Authorization"] = `Bearer ${state.apiKey}`; if ((state.apiUrl \vert{}\vert{} "").includes("openrouter.ai")) { headers["HTTP-Referer"] = window.location.origin; headers["X-Title"] = "Personal AI Assistant"; } } else if (state.accessKey) { headers["X-Access-Key"] = state.accessKey; } return headers; }  function applyTheme() { const t = state.theme === "light" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); const metaTheme = document.querySelector('meta[name="theme-color"]'); if (metaTheme) metaTheme.setAttribute("content", t === "light" ? "#ffffff" : "#0d1117"); }  function isVisionModel(modelName) { const m = (modelName \vert{}\vert{} "").toLowerCase(); return m.includes("vl") \vert{}\vert{} m.includes("llava") \vert{}\vert{} m.includes("vision") \vert{}\vert{} m.includes("gemma3"); }  function saveState() { saveCurrentIntoProfile(); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }  function syncWebToggleUi() { if (state.webSearchEnabled) { el.webToggleBtn.classList.add("active"); el.webStateBadge.textContent = "مفعّل"; } else { el.webToggleBtn.classList.remove("active"); el.webStateBadge.textContent = "متوقف"; } }  async function loadState() { const raw = localStorage.getItem(STORAGE_KEY) \vert{}\vert{} localStorage.getItem("ollama_colab_stream_ui_v19") \vert{}\vert{} localStorage.getItem("ollama_colab_stream_ui_v18"); if (raw) { try { const parsed = JSON.parse(raw); state = { ...state, ...parsed, profiles: { ...state.profiles, ...(parsed.profiles \vert{}\vert{} {}) } }; } catch (_) {} }  if (!state.systemPrompt \vert{}\vert{} !state.systemPrompt.trim()) { state.systemPrompt = DEFAULT_SYS_PROMPT; }  try { const res = await fetch(`./config.json?t=${Date.now()}`, { cache: "no-store" });
         if (res.ok) {
           const cfg = await res.json();
           if (cfg && cfg.apiUrl && cfg.apiUrl.trim()) {
@@ -1213,7 +1195,6 @@
             if (state.provider === "ollama") {
               state.apiUrl = freshUrl;
             }
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           }
         }
       } catch (_) {}
@@ -1296,25 +1277,9 @@
       }
     };
 
-    el.presetOllamaBtn.onclick = () => {
-      switchToProfile("ollama", { provider: "ollama", model: "qwen2.5:7b" });
-    };
-
-    el.presetGroqBtn.onclick = () => {
-      switchToProfile("groq", {
-        provider: "openai",
-        apiUrl: "https://api.groq.com/openai/v1",
-        model: "llama-3.1-8b-instant"
-      });
-    };
-
-    el.presetOpenrouterBtn.onclick = () => {
-      switchToProfile("openrouter", {
-        provider: "openai",
-        apiUrl: "https://openrouter.ai/api/v1",
-        model: "openrouter/free"
-      });
-    };
+    el.presetOllamaBtn.onclick = () => switchToProfile("ollama", { provider: "ollama", model: "qwen2.5:7b" });
+    el.presetGroqBtn.onclick = () => switchToProfile("groq", { provider: "openai", apiUrl: "https://api.groq.com/openai/v1", model: "llama-3.1-8b-instant" });
+    el.presetOpenrouterBtn.onclick = () => switchToProfile("openrouter", { provider: "openai", apiUrl: "https://openrouter.ai/api/v1", model: "openrouter/free" });
 
     el.pullModelBtn.onclick = async () => {
       const baseUrl = readSettings();
@@ -1415,12 +1380,9 @@
     }
 
     function formatInlineClean(text) {
-      let out = text;
-      out = out.replace(/`([^`\n]+)`/g, (_, codePart) => {
-        return `<code class="inline-code">${codePart}</code>`;
-      });
-      out = out.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
-      return out;
+      return text
+        .replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>')
+        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
     }
 
     function renderMarkdownTables(escapedText) {
@@ -1453,28 +1415,61 @@
 
     function formatProseBlocks(text) {
       const normalized = text.replace(/\n{3,}/g, "\n\n");
-      const withTables = renderMarkdownTables(normalized);
-      const chunks = withTables.split(/(<div class="table-wrap">[\s\S]*?<\/div>)/g);
+      const lines = renderMarkdownTables(normalized).split("\n");
+      const blocks = [];
+      let paraBuf = [];
+      let inTable = false;
+      let tableBuf = [];
 
-      return chunks.map(chunk => {
-        if (chunk.startsWith('<div class="table-wrap">')) return chunk;
-        return chunk.split(/\n\n+/).map(para => {
-          const trimmed = para.trim();
-          if (!trimmed) return "";
-          const h3Match = trimmed.match(/^###\s+(.+)$/);
-          if (h3Match) return `<h3>${formatInlineClean(h3Match[1].trim())}</h3>`;
-          const h2Match = trimmed.match(/^##\s+(.+)$/);
-          if (h2Match) return `<h2>${formatInlineClean(h2Match[1].trim())}</h2>`;
-          const h1Match = trimmed.match(/^#\s+(.+)$/);
-          if (h1Match) return `<h2>${formatInlineClean(h1Match[1].trim())}</h2>`;
-          return `<p>${formatInlineClean(trimmed).replace(/\n/g, "<br>")}</p>`;
-        }).filter(Boolean).join("");
-      }).join("");
+      const flushPara = () => {
+        if (!paraBuf.length) return;
+        const joined = paraBuf.join("<br>").trim();
+        if (joined) blocks.push(`<p>${formatInlineClean(joined)}</p>`);
+        paraBuf = [];
+      };
+
+      for (const rawLine of lines) {
+        if (rawLine.startsWith('<div class="table-wrap">')) {
+          flushPara();
+          inTable = true;
+          tableBuf = [rawLine];
+          continue;
+        }
+        if (inTable) {
+          tableBuf.push(rawLine);
+          if (rawLine.endsWith("</div>")) {
+            blocks.push(tableBuf.join("\n"));
+            tableBuf = [];
+            inTable = false;
+          }
+          continue;
+        }
+
+        const t = rawLine.trim();
+        if (!t) {
+          flushPara();
+          continue;
+        }
+        if (t.startsWith("### ")) {
+          flushPara();
+          blocks.push(`<h3>${formatInlineClean(t.slice(4).trim())}</h3>`);
+        } else if (t.startsWith("## ")) {
+          flushPara();
+          blocks.push(`<h2>${formatInlineClean(t.slice(3).trim())}</h2>`);
+        } else if (t.startsWith("# ")) {
+          flushPara();
+          blocks.push(`<h2>${formatInlineClean(t.slice(2).trim())}</h2>`);
+        } else {
+          paraBuf.push(t);
+        }
+      }
+      flushPara();
+      return blocks.join("");
     }
 
     function formatBasicMarkdown(text) {
       const escaped = escapeHtml(text || "");
-      return escaped.split(/```/).map((part, idx) => {
+      return escaped.split("```").map((part, idx) => {
         if (idx % 2 === 1) {
           const cleaned = part.replace(/^[a-zA-Z0-9_-]+\n/, "").trim();
           return `<div class="code-block-wrap"><button class="copy-code-btn" type="button" onclick="copyCodeBlock(this)">نسخ</button><pre><code>${cleaned}</code></pre></div>`;
@@ -1486,8 +1481,7 @@
     window.copyCodeBlock = function(btn) {
       const codeEl = btn.parentElement.querySelector("code");
       if (!codeEl) return;
-      const text = codeEl.textContent || "";
-      navigator.clipboard?.writeText(text).then(() => {
+      navigator.clipboard?.writeText(codeEl.textContent || "").then(() => {
         const prev = btn.textContent;
         btn.textContent = "تم النسخ";
         setTimeout(() => { btn.textContent = prev; }, 1400);
@@ -1675,7 +1669,7 @@
       }
       const terms = (query || "")
         .toLowerCase()
-        .split(/[^\p{L}\p{N}_]+/u)
+        .split(/[^a-zA-Z0-9_\u0600-\u06FF]+/)
         .filter(t => t.length >= 2);
 
       if (!terms.length) {
@@ -1719,9 +1713,7 @@
         const page = await pdf.getPage(p);
         const content = await page.getTextContent();
         const pageText = content.items.map(item => item.str).join(" ").trim();
-        if (pageText) {
-          out += `[صفحة ${p}]\n${pageText}\n\n`;
-        }
+        if (pageText) out += `[صفحة ${p}]\n${pageText}\n\n`;
         if (out.length > 35000) break;
       }
       return out.slice(0, 35000);
@@ -1748,8 +1740,7 @@
             canvas.height = height;
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, width, height);
-            const dataUrl = canvas.toDataURL("image/jpeg", quality);
-            resolve(dataUrl.split(",")[1] || "");
+            resolve(canvas.toDataURL("image/jpeg", quality).split(",")[1] || "");
           };
           img.onerror = reject;
           img.src = reader.result;
@@ -1795,11 +1786,7 @@
           pendingAttachments.push({ kind: "text", name: file.name, content: summarizeCsvText(rawCsv, file.name) });
         } else {
           const textContent = await file.text();
-          pendingAttachments.push({
-            kind: "text",
-            name: file.name,
-            content: textContent.slice(0, 35000)
-          });
+          pendingAttachments.push({ kind: "text", name: file.name, content: textContent.slice(0, 35000) });
         }
       }
       el.fileInput.value = "";
@@ -1825,7 +1812,6 @@
         baseText = el.promptInput.value;
         el.micBtn.classList.add("recording");
       };
-
       rec.onresult = (event) => {
         let transcript = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -1834,31 +1820,16 @@
         el.promptInput.value = (baseText ? baseText + " " : "") + transcript.trim();
         el.promptInput.dispatchEvent(new Event("input"));
       };
-
-      rec.onend = () => {
-        isRecording = false;
-        el.micBtn.classList.remove("recording");
-      };
-
-      rec.onerror = () => {
-        isRecording = false;
-        el.micBtn.classList.remove("recording");
-      };
-
+      rec.onend = () => { isRecording = false; el.micBtn.classList.remove("recording"); };
+      rec.onerror = () => { isRecording = false; el.micBtn.classList.remove("recording"); };
       return rec;
     }
 
     el.micBtn.onclick = () => {
       if (!recognition) recognition = setupSpeechRecognition();
-      if (!recognition) {
-        alert("المتصفح الحالي لا يدعم الإدخال الصوتي المباشر.");
-        return;
-      }
-      if (isRecording) {
-        recognition.stop();
-      } else {
-        recognition.start();
-      }
+      if (!recognition) return alert("المتصفح الحالي لا يدعم الإدخال الصوتي المباشر.");
+      if (isRecording) recognition.stop();
+      else recognition.start();
     };
 
     function setStatus(type, text) {
@@ -1874,39 +1845,29 @@
 
       if (state.provider === "openai") {
         try {
-          const res = await fetch(`${baseUrl}/models`, {
-            headers: getAuthHeaders(),
-            signal: AbortSignal.timeout(9000)
-          });
+          const res = await fetch(`${baseUrl}/models`, { headers: getAuthHeaders() });
           if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
           const ids = Array.isArray(data.data)
-            ? data.data
-                .map(m => m.id)
-                .filter(id => id && !/whisper|tts|moderation|guard|embed/i.test(id))
+            ? data.data.map(m => m.id).filter(id => id && !/whisper|tts|moderation|guard|embed/i.test(id))
             : [];
           if (ids.length) {
             cachedRemoteModels[pName] = ids;
             if (!ids.includes(state.model)) {
-              state.model = pName === "openrouter" && ids.includes("openrouter/free")
-                ? "openrouter/free"
-                : ids[0];
+              state.model = pName === "openrouter" && ids.includes("openrouter/free") ? "openrouter/free" : ids[0];
             }
             populateModelDropdown(pName, ids);
             saveState();
           }
           setStatus("ok", `${pName} (${ids.length || "جاهز"})`);
-        } catch (err) {
+        } catch (_) {
           setStatus("err", state.apiKey ? "تعذر التحقق" : "أدخل API Key");
         }
         return;
       }
 
       try {
-        const res = await fetch(`${baseUrl}/api/tags`, {
-          headers: getAuthHeaders(),
-          signal: AbortSignal.timeout(8000)
-        });
+        const res = await fetch(`${baseUrl}/api/tags`, { headers: getAuthHeaders() });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         installedModels = Array.isArray(data.models) ? data.models.map(m => m.name) : [];
@@ -1914,7 +1875,7 @@
         populateModelDropdown("ollama", installedModels);
         saveState();
         setStatus("ok", `متصل (${installedModels.length})`);
-      } catch (err) {
+      } catch (_) {
         setStatus("err", "غير متصل");
       }
     }
@@ -1923,26 +1884,16 @@
       const baseUrl = readSettings();
       if (!baseUrl) return alert("أدخل رابط النفق أولاً.");
       const token = (el.shutdownTokenInput.value || "").trim();
-      if (!token) {
-        return alert("أدخل رمز الإيقاف الذي يظهر في مخرجات Colab أولاً.");
-      }
+      if (!token) return alert("أدخل رمز الإيقاف الذي يظهر في مخرجات Colab أولاً.");
       if (!confirm("إيقاف النفق وخادم Ollama في Colab الآن؟")) return;
       try {
         const res = await fetch(`${baseUrl}/admin/shutdown`, {
           method: "POST",
-          headers: getAuthHeaders({
-            "Content-Type": "application/json",
-            "X-Shutdown-Token": token
-          }),
+          headers: getAuthHeaders({ "Content-Type": "application/json", "X-Shutdown-Token": token }),
           body: JSON.stringify({ token })
         });
-        if (res.ok) {
-          setStatus("err", "تم الإيقاف");
-          alert("تم إيقاف الخادم والنفق في Colab.");
-        } else {
-          const data = await res.json().catch(() => ({}));
-          alert("تعذر الإيقاف: " + (data.error || ("HTTP " + res.status)));
-        }
+        if (res.ok) { setStatus("err", "تم الإيقاف"); alert("تم إيقاف الخادم والنفق في Colab."); }
+        else { const data = await res.json().catch(() => ({})); alert("تعذر الإيقاف: " + (data.error || ("HTTP " + res.status))); }
       } catch (_) {
         setStatus("err", "تم الإيقاف");
         alert("تم إيقاف الخادم وإغلاق النفق.");
@@ -1956,10 +1907,7 @@
         const endpoint = urlMatch
           ? `${baseUrl}/web/fetch?url=${encodeURIComponent(urlMatch[0])}`
           : `${baseUrl}/web/search?q=${encodeURIComponent(queryText)}`;
-        const res = await fetch(endpoint, {
-          headers: getAuthHeaders(),
-          signal: AbortSignal.timeout(12000)
-        });
+        const res = await fetch(endpoint, { headers: getAuthHeaders() });
         if (!res.ok) return "";
         const data = await res.json();
         return (data.context || "").slice(0, 5000);
@@ -1970,16 +1918,11 @@
 
     function appendThinkingAndContent(assistantMsg, thinkingDelta, contentDelta, liveDiv) {
       if (thinkingDelta) {
-        if (!assistantMsg.content.includes("<think>")) {
-          assistantMsg.content += "<think>" + thinkingDelta;
-        } else if (!assistantMsg.content.includes("</think>")) {
-          assistantMsg.content += thinkingDelta;
-        }
+        if (!assistantMsg.content.includes("<think>")) assistantMsg.content += "<think>" + thinkingDelta;
+        else if (!assistantMsg.content.includes("</think>")) assistantMsg.content += thinkingDelta;
       }
       if (contentDelta) {
-        if (assistantMsg.content.includes("<think>") && !assistantMsg.content.includes("</think>")) {
-          assistantMsg.content += "</think>";
-        }
+        if (assistantMsg.content.includes("<think>") && !assistantMsg.content.includes("</think>")) assistantMsg.content += "</think>";
         assistantMsg.content += contentDelta;
       }
       if (thinkingDelta || contentDelta) {
@@ -1994,9 +1937,7 @@
         if (!trimmed) continue;
         try {
           const json = JSON.parse(trimmed);
-          const thinkingDelta = json.message?.thinking || "";
-          const contentDelta = json.message?.content || "";
-          appendThinkingAndContent(assistantMsg, thinkingDelta, contentDelta, liveDiv);
+          appendThinkingAndContent(assistantMsg, json.message?.thinking || "", json.message?.content || "", liveDiv);
         } catch (_) {}
       }
     }
@@ -2010,9 +1951,7 @@
         try {
           const json = JSON.parse(payload);
           const delta = json.choices?.[0]?.delta || {};
-          const thinkingDelta = delta.reasoning_content || delta.reasoning || "";
-          const contentDelta = delta.content || "";
-          appendThinkingAndContent(assistantMsg, thinkingDelta, contentDelta, liveDiv);
+          appendThinkingAndContent(assistantMsg, delta.reasoning_content || delta.reasoning || "", delta.content || "", liveDiv);
         } catch (_) {}
       }
     }
@@ -2040,23 +1979,15 @@
 
       let composedMessage = rawText || (imageAtts.length ? "صف محتوى الصورة بدقة واستخرج أي نصوص أو أرقام مهمة." : "راجع المرفقات وأجب بدقة.");
       if (textAtts.length) {
-        const docsBlock = textAtts
-          .map(f => `\n--- ملف: ${f.name} ---\n${selectRelevantChunks(f.content, rawText)}`)
-          .join("\n");
-        composedMessage += "\n" + docsBlock;
+        composedMessage += "\n" + textAtts.map(f => `\n--- ملف: ${f.name} ---\n${selectRelevantChunks(f.content, rawText)}`).join("\n");
       }
 
       const attachedImages = visionActive ? imageAtts.map(i => i.base64).filter(Boolean) : [];
-
       const chat = getActiveChat();
       if (typeof chat.contextStartIdx !== "number") chat.contextStartIdx = 0;
       if (chat.messages.length === 0) chat.title = (rawText || textAtts[0]?.name || imageAtts[0]?.name || "محادثة").slice(0, 32);
 
-      chat.messages.push({
-        role: "user",
-        content: composedMessage,
-        images: attachedImages.length ? attachedImages : undefined
-      });
+      chat.messages.push({ role: "user", content: composedMessage, images: attachedImages.length ? attachedImages : undefined });
 
       el.promptInput.value = "";
       el.promptInput.style.height = "36px";
@@ -2073,32 +2004,21 @@
 
       const chatMessages = [];
       let sysText = state.systemPrompt;
-      if (state.memoryNotes) {
-        sysText += `\n\nملاحظات ذاكرة دائمة:\n${state.memoryNotes}`;
-      }
-      if (webContext) {
-        sysText += `\n\nمعلومات مستخرجة من الويب (اعتمد عليها إذا كانت ذات صلة ولا تخترع غيرها):\n${webContext}`;
-      }
-
-      if (sysText.trim()) {
-        chatMessages.push({ role: "system", content: sysText.trim() });
-      }
+      if (state.memoryNotes) sysText += `\n\nملاحظات ذاكرة دائمة:\n${state.memoryNotes}`;
+      if (webContext) sysText += `\n\nمعلومات مستخرجة من الويب:\n${webContext}`;
+      if (sysText.trim()) chatMessages.push({ role: "system", content: sysText.trim() });
 
       const eligible = chat.messages.slice(chat.contextStartIdx, -1).slice(-state.contextTurns);
       eligible.forEach(m => {
         const cleanPrev = (m.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
         if (!cleanPrev) return;
         const item = { role: m.role, content: cleanPrev };
-        if (m.role === "user" && Array.isArray(m.images) && m.images.length && visionActive) {
-          item.images = m.images;
-        }
+        if (m.role === "user" && Array.isArray(m.images) && m.images.length && visionActive) item.images = m.images;
         chatMessages.push(item);
       });
 
       const currentUserItem = { role: "user", content: composedMessage };
-      if (attachedImages.length) {
-        currentUserItem.images = attachedImages;
-      }
+      if (attachedImages.length) currentUserItem.images = attachedImages;
       chatMessages.push(currentUserItem);
 
       const assistantMsg = { role: "assistant", content: "" };
@@ -2117,26 +2037,17 @@
       try {
         const isOpenAi = state.provider === "openai";
         const endpoint = isOpenAi ? `${baseUrl}/chat/completions` : `${baseUrl}/api/chat`;
-        const cleanOpenAiMessages = chatMessages
-          .filter(m => typeof m.content === "string" && m.content.trim().length > 0)
-          .map(({ role, content }) => ({ role, content }));
-
         const payload = isOpenAi
           ? {
               model: activeModel,
-              messages: cleanOpenAiMessages,
+              messages: chatMessages.filter(m => typeof m.content === "string" && m.content.trim().length > 0).map(({ role, content }) => ({ role, content })),
               temperature: state.temperature,
               stream: true
             }
           : {
               model: activeModel,
               messages: chatMessages,
-              options: {
-                temperature: state.temperature,
-                repeat_penalty: 1.1,
-                num_ctx: 8192,
-                top_p: 0.9
-              },
+              options: { temperature: state.temperature, repeat_penalty: 1.1, num_ctx: 8192, top_p: 0.9 },
               stream: true
             };
 
@@ -2168,29 +2079,19 @@
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split("\n");
           buffer = lines.pop() || "";
-          if (isOpenAi) {
-            consumeOpenAiStreamLines(lines, assistantMsg, liveDiv);
-          } else {
-            consumeOllamaStreamLines(lines, assistantMsg, liveDiv);
-          }
+          if (isOpenAi) consumeOpenAiStreamLines(lines, assistantMsg, liveDiv);
+          else consumeOllamaStreamLines(lines, assistantMsg, liveDiv);
         }
 
         if (buffer.trim()) {
-          if (isOpenAi) {
-            consumeOpenAiStreamLines([buffer], assistantMsg, liveDiv);
-          } else {
-            consumeOllamaStreamLines([buffer], assistantMsg, liveDiv);
-          }
+          if (isOpenAi) consumeOpenAiStreamLines([buffer], assistantMsg, liveDiv);
+          else consumeOllamaStreamLines([buffer], assistantMsg, liveDiv);
         }
 
         if (!assistantMsg.content) assistantMsg.content = "(لم يصل نص)";
       } catch (err) {
-        if (err.name === "AbortError") {
-          assistantMsg.content += "\n\n[تم إيقاف التوليد]";
-        } else {
-          assistantMsg.content = "خطأ أثناء الطلب: " + err.message;
-          setStatus("err", "خطأ في الاتصال");
-        }
+        if (err.name === "AbortError") assistantMsg.content += "\n\n[تم إيقاف التوليد]";
+        else { assistantMsg.content = "خطأ أثناء الطلب: " + err.message; setStatus("err", "خطأ في الاتصال"); }
         liveDiv.innerHTML = renderAssistantHtml(assistantMsg.content);
       } finally {
         saveState();
@@ -2212,16 +2113,8 @@
       URL.revokeObjectURL(url);
     }
 
-    el.exportJsonBtn.onclick = () => {
-      downloadFile(
-        `chats-backup-${new Date().toISOString().slice(0, 10)}.json`,
-        "application/json;charset=utf-8",
-        JSON.stringify(state.chats, null, 2)
-      );
-    };
-
+    el.exportJsonBtn.onclick = () => downloadFile(`chats-backup-${new Date().toISOString().slice(0, 10)}.json`, "application/json;charset=utf-8", JSON.stringify(state.chats, null, 2));
     el.importJsonBtn.onclick = () => el.importFileInput.click();
-
     el.importFileInput.onchange = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -2234,122 +2127,59 @@
           renderChatList();
           renderMessages();
           alert("تم استيراد المحادثات بنجاح.");
-        } else {
-          alert("ملف JSON غير صالح أو فارغ.");
-        }
-      } catch (_) {
-        alert("تعذر قراءة ملف JSON.");
-      }
+        } else alert("ملف JSON غير صالح أو فارغ.");
+      } catch (_) { alert("تعذر قراءة ملف JSON."); }
       el.importFileInput.value = "";
     };
 
     el.exportMdBtn.onclick = () => {
       const chat = getActiveChat();
       if (!chat) return;
-      const md = [`# ${chat.title}\n`]
-        .concat(
-          chat.messages.map(m => `## ${m.role === "user" ? "أنت" : "المساعد"}\n\n${m.content || ""}\n`)
-        )
-        .join("\n---\n\n");
-      downloadFile(`${chat.title.replace(/[^\w\u0600-\u06FF-]+/g, "_") || "chat"}.md`, "text/markdown;charset=utf-8", md);
+      const md = [`# ${chat.title}\n`].concat(chat.messages.map(m => `## ${m.role === "user" ? "أنت" : "المساعد"}\n\n${m.content || ""}\n`)).join("\n---\n\n");
+      downloadFile(`${chat.title.replace(/[^a-zA-Z0-9_\u0600-\u06FF-]+/g, "_") || "chat"}.md`, "text/markdown;charset=utf-8", md);
     };
 
-    el.chatSearchInput.oninput = (e) => {
-      chatSearchQuery = e.target.value || "";
-      renderChatList();
-    };
-
-    el.themeToggleBtn.onclick = () => {
-      state.theme = state.theme === "dark" ? "light" : "dark";
-      applyTheme();
-      saveState();
-    };
+    el.chatSearchInput.oninput = (e) => { chatSearchQuery = e.target.value || ""; renderChatList(); };
+    el.themeToggleBtn.onclick = () => { state.theme = state.theme === "dark" ? "light" : "dark"; applyTheme(); saveState(); };
 
     el.presetsRow.querySelectorAll(".preset-chip").forEach(btn => {
       btn.onclick = () => {
         const key = btn.dataset.preset;
-        if (PRESETS[key]) {
-          el.systemPromptInput.value = PRESETS[key];
-          readSettings();
-        }
+        if (PRESETS[key]) { el.systemPromptInput.value = PRESETS[key]; readSettings(); }
       };
     });
 
-    el.webToggleBtn.onclick = () => {
-      state.webSearchEnabled = !state.webSearchEnabled;
-      saveState();
-      syncWebToggleUi();
-      el.plusMenu.classList.remove("open");
-    };
-
-    el.menuBtn.onclick = (e) => {
-      e.stopPropagation();
-      el.sidebar.classList.toggle("open");
-    };
-
+    el.webToggleBtn.onclick = () => { state.webSearchEnabled = !state.webSearchEnabled; saveState(); syncWebToggleUi(); el.plusMenu.classList.remove("open"); };
+    el.menuBtn.onclick = (e) => { e.stopPropagation(); el.sidebar.classList.toggle("open"); };
     el.sidebar.onclick = (e) => e.stopPropagation();
 
     document.addEventListener("click", (e) => {
-      if (el.sidebar.classList.contains("open") && !el.sidebar.contains(e.target) && e.target !== el.menuBtn) {
-        el.sidebar.classList.remove("open");
-      }
-      if (el.plusMenu.classList.contains("open") && !el.plusMenu.contains(e.target) && e.target !== el.plusBtn) {
-        el.plusMenu.classList.remove("open");
-      }
+      if (el.sidebar.classList.contains("open") && !el.sidebar.contains(e.target) && e.target !== el.menuBtn) el.sidebar.classList.remove("open");
+      if (el.plusMenu.classList.contains("open") && !el.plusMenu.contains(e.target) && e.target !== el.plusBtn) el.plusMenu.classList.remove("open");
     });
 
     document.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        createNewChat();
-      } else if (e.key === "Escape") {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); createNewChat(); }
+      else if (e.key === "Escape") {
         el.plusMenu.classList.remove("open");
         if (abortController) abortController.abort();
-        if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
-          window.speechSynthesis.cancel();
-        }
+        if ("speechSynthesis" in window && window.speechSynthesis.speaking) window.speechSynthesis.cancel();
       }
     });
 
     el.toggleSettingsBtn.onclick = () => el.settingsBar.classList.toggle("open");
     el.newChatBtn.onclick = createNewChat;
-
-    el.resetContextBtn.onclick = () => {
-      const chat = getActiveChat();
-      if (!chat) return;
-      chat.contextStartIdx = chat.messages.length;
-      saveState();
-      el.sidebar.classList.remove("open");
-      alert("تم بدء سياق جديد لهذه المحادثة.");
-    };
-
-    el.clearAllBtn.onclick = () => {
-      if (confirm("مسح جميع المحادثات؟")) { state.chats = []; createNewChat(); }
-    };
-
+    el.resetContextBtn.onclick = () => { const chat = getActiveChat(); if (!chat) return; chat.contextStartIdx = chat.messages.length; saveState(); el.sidebar.classList.remove("open"); alert("تم بدء سياق جديد لهذه المحادثة."); };
+    el.clearAllBtn.onclick = () => { if (confirm("مسح جميع المحادثات؟")) { state.chats = []; createNewChat(); } };
     el.checkHealthBtn.onclick = () => checkHealth(false);
     el.sendBtn.onclick = sendMessage;
     el.stopBtn.onclick = () => { if (abortController) abortController.abort(); };
 
-    [
-      el.apiUrlInput,
-      el.apiKeyInput,
-      el.modelSelect,
-      el.customModelInput,
-      el.tempInput,
-      el.contextTurnsInput,
-      el.shutdownTokenInput,
-      el.accessKeyInput,
-      el.memoryNotesInput,
-      el.systemPromptInput
-    ].forEach(inp => {
+    [el.apiUrlInput, el.apiKeyInput, el.modelSelect, el.customModelInput, el.tempInput, el.contextTurnsInput, el.shutdownTokenInput, el.accessKeyInput, el.memoryNotesInput, el.systemPromptInput].forEach(inp => {
       inp.addEventListener("change", readSettings);
     });
 
-    el.promptInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
-    });
-
+    el.promptInput.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
     el.promptInput.addEventListener("input", () => {
       el.promptInput.style.height = "36px";
       el.promptInput.style.height = Math.min(el.promptInput.scrollHeight, 140) + "px";
