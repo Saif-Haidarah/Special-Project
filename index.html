@@ -201,15 +201,8 @@
       min-width: 0;
     }
 
-    .header-left {
-      flex: 1;
-      overflow: hidden;
-    }
-
-    .header-right {
-      flex-shrink: 0;
-    }
-
+    .header-left { flex: 1; overflow: hidden; }
+    .header-right { flex-shrink: 0; }
     .menu-toggle { display: none; position: relative; z-index: 50; flex-shrink: 0; }
 
     .status-badge {
@@ -228,10 +221,7 @@
       white-space: nowrap;
     }
 
-    .status-badge span:last-child {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .status-badge span:last-child { overflow: hidden; text-overflow: ellipsis; }
 
     .dot {
       width: 8px;
@@ -269,28 +259,12 @@
       width: 100%;
     }
 
-    .inline-row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .inline-row input, .inline-row select {
-      flex: 1;
-      min-width: 0;
-    }
+    .inline-row { display: flex; gap: 6px; align-items: center; }
+    .inline-row input, .inline-row select { flex: 1; min-width: 0; }
 
-    .model-manager-status {
-      font-size: 0.76rem;
-      color: var(--muted);
-      min-height: 18px;
-    }
+    .model-manager-status { font-size: 0.76rem; color: var(--muted); min-height: 18px; }
 
-    .presets-row {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 2px;
-    }
+    .presets-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
 
     .preset-chip {
       background: var(--panel-2);
@@ -326,9 +300,9 @@
       max-width: 100%;
       width: fit-content;
       min-width: 70px;
-      padding: 11px 14px;
+      padding: 12px 14px;
       border-radius: 14px;
-      line-height: 1.72;
+      line-height: 1.75;
       font-size: 0.94rem;
       word-wrap: break-word;
       overflow-wrap: anywhere;
@@ -349,24 +323,22 @@
       width: 100%;
     }
 
-    .msg h2, .msg h3, .msg h4 {
+    .msg-heading {
       margin: 12px 0 6px;
       font-weight: 700;
       line-height: 1.45;
-      color: var(--text);
+      color: var(--accent);
+      font-size: 1.02rem;
     }
-    .msg h2 { font-size: 1.08rem; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
-    .msg h3 { font-size: 1rem; color: var(--accent); }
-    .msg h4 { font-size: 0.95rem; }
 
-    .msg p {
+    .msg-para {
       margin: 0 0 8px;
     }
-    .msg p:last-child {
+    .msg-para:last-child {
       margin-bottom: 0;
     }
 
-    .msg code.inline-code {
+    .msg-inline-code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       background: var(--inline-code-bg);
       padding: 1px 6px;
@@ -383,10 +355,7 @@
       direction: ltr;
     }
 
-    .katex {
-      direction: ltr;
-      unicode-bidi: isolate;
-    }
+    .katex { direction: ltr; unicode-bidi: isolate; }
 
     .msg-actions {
       display: flex;
@@ -413,13 +382,7 @@
     }
     .mini-btn:hover { color: var(--text); }
 
-    .msg-images {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-
+    .msg-images { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .msg-images img {
       max-width: 220px;
       max-height: 180px;
@@ -453,10 +416,7 @@
       min-width: 110px;
     }
 
-    table.md-table th {
-      background: var(--panel-2);
-      font-weight: 700;
-    }
+    table.md-table th { background: var(--panel-2); font-weight: 700; }
 
     details.think-box {
       background: var(--bg);
@@ -517,9 +477,7 @@
       line-height: 1.45;
     }
 
-    .msg pre code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
+    .msg pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
     .attachments-bar {
       background: var(--bg);
@@ -589,19 +547,9 @@
     }
     .pill-circle-btn:hover { opacity: 0.9; }
 
-    .pill-circle-btn.send-action {
-      background: var(--pill-btn);
-      color: var(--text);
-    }
-    .pill-circle-btn.send-action.ready {
-      background: var(--text);
-      color: var(--bg);
-    }
-    .pill-circle-btn.stop-action {
-      background: var(--err);
-      color: #fff;
-      display: none;
-    }
+    .pill-circle-btn.send-action { background: var(--pill-btn); color: var(--text); }
+    .pill-circle-btn.send-action.ready { background: var(--text); color: var(--bg); }
+    .pill-circle-btn.stop-action { background: var(--err); color: #fff; display: none; }
 
     .pill-ghost-btn {
       width: 32px;
@@ -618,10 +566,7 @@
       touch-action: manipulation;
     }
     .pill-ghost-btn:hover { color: var(--text); }
-    .pill-ghost-btn.recording {
-      color: var(--err);
-      background: rgba(248,81,73,0.16);
-    }
+    .pill-ghost-btn.recording { color: var(--err); background: rgba(248,81,73,0.16); }
 
     #prompt-input {
       flex: 1;
@@ -639,9 +584,7 @@
       line-height: 1.4;
     }
 
-    #prompt-input::placeholder {
-      color: var(--muted);
-    }
+    #prompt-input::placeholder { color: var(--muted); }
 
     .plus-menu {
       position: absolute;
@@ -683,10 +626,7 @@
       background: var(--panel-2);
       color: var(--muted);
     }
-    .plus-menu-item.active .badge-state {
-      background: rgba(63,185,80,0.18);
-      color: var(--ok);
-    }
+    .plus-menu-item.active .badge-state { background: rgba(63,185,80,0.18); color: var(--ok); }
 
     @media (max-width: 768px) {
       aside {
@@ -699,42 +639,17 @@
       aside.open { transform: translateX(0); }
       .menu-toggle { display: inline-flex; }
       #shutdown-server-btn { display: none !important; }
-      .status-badge {
-        max-width: 110px;
-        padding: 4px 7px;
-        font-size: 0.72rem;
-      }
-      header .btn {
-        padding: 6px 8px;
-        font-size: 0.75rem;
-      }
-      .settings-bar {
-        grid-template-columns: 1fr;
-        padding: 10px;
-        gap: 8px;
-        max-height: 52dvh;
-      }
-      .span-full-desktop {
-        grid-column: auto !important;
-      }
-      .field input, .field select, .field textarea, #chat-search-input {
-        font-size: 16px;
-        padding: 7px 9px;
-      }
-      #messages {
-        padding: 10px;
-        gap: 10px;
-      }
-      .msg {
-        font-size: 0.92rem;
-        padding: 10px 12px;
-      }
+      .status-badge { max-width: 110px; padding: 4px 7px; font-size: 0.72rem; }
+      header .btn { padding: 6px 8px; font-size: 0.75rem; }
+      .settings-bar { grid-template-columns: 1fr; padding: 10px; gap: 8px; max-height: 52dvh; }
+      .span-full-desktop { grid-column: auto !important; }
+      .field input, .field select, .field textarea, #chat-search-input { font-size: 16px; padding: 7px 9px; }
+      #messages { padding: 10px; gap: 10px; }
+      .msg { font-size: 0.92rem; padding: 10px 12px; }
     }
 
     @media (min-width: 1024px) {
-      .settings-bar.open {
-        grid-template-columns: repeat(3, minmax(220px, 1fr));
-      }
+      .settings-bar.open { grid-template-columns: repeat(3, minmax(220px, 1fr)); }
     }
   </style>
 </head>
@@ -923,31 +838,14 @@
       if (btn) btn.style.display = "inline-flex";
     });
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v20";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v21";
     const DEFAULT_SYS_PROMPT =
       "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. نظّم إجابتك بعناوين واضحة وفقرات مريحة للقراءة دون تكرار أو حشو. لا تختلق روابط أو مصادر غير موجودة.";
 
     const DEFAULT_MODELS_BY_PROFILE = {
-      ollama: [
-        "qwen2.5:7b",
-        "qwen2.5:3b",
-        "deepseek-r1:1.5b",
-        "deepseek-r1:7b",
-        "qwen2.5vl:3b",
-        "qwen2.5vl:7b"
-      ],
-      groq: [
-        "llama-3.1-8b-instant",
-        "llama-3.3-70b-versatile",
-        "openai/gpt-oss-120b",
-        "openai/gpt-oss-20b"
-      ],
-      openrouter: [
-        "openrouter/free",
-        "qwen/qwen3-32b",
-        "deepseek/deepseek-r1-0528:free",
-        "google/gemma-3-27b-it:free"
-      ]
+      ollama: ["qwen2.5:7b", "qwen2.5:3b", "deepseek-r1:1.5b", "deepseek-r1:7b", "qwen2.5vl:3b", "qwen2.5vl:7b"],
+      groq: ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "openai/gpt-oss-120b", "openai/gpt-oss-20b"],
+      openrouter: ["openrouter/free", "qwen/qwen3-32b", "deepseek/deepseek-r1-0528:free", "google/gemma-3-27b-it:free"]
     };
 
     const PRESETS = {
@@ -1178,36 +1076,27 @@
       el.shutdownTokenField.style.display = isOpenAi ? "none" : "flex";
       el.accessKeyField.style.display = isOpenAi ? "none" : "flex";
       el.webToggleBtn.style.display = isOpenAi ? "none" : "flex";
-      el.apiUrlLabel.textContent = isOpenAi
-        ? "رابط المزود (Groq أو OpenRouter)"
-        : "رابط النفق من Colab";
+      el.apiUrlLabel.textContent = isOpenAi ? "رابط المزود (Groq أو OpenRouter)" : "رابط النفق من Colab";
     }
 
     function getAuthHeaders(extra = {}) {
       const headers = { ...extra };
       if (state.provider === "openai") {
-        if (state.apiKey) headers["Authorization"] = `Bearer ${state.apiKey}`; if ((state.apiUrl \vert{}\vert{} "").includes("openrouter.ai")) { headers["HTTP-Referer"] = window.location.origin; headers["X-Title"] = "Personal AI Assistant"; } } else if (state.accessKey) { headers["X-Access-Key"] = state.accessKey; } return headers; }  function applyTheme() { const t = state.theme === "light" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); const metaTheme = document.querySelector('meta[name="theme-color"]'); if (metaTheme) metaTheme.setAttribute("content", t === "light" ? "#ffffff" : "#0d1117"); }  function isVisionModel(modelName) { const m = (modelName \vert{}\vert{} "").toLowerCase(); return m.includes("vl") \vert{}\vert{} m.includes("llava") \vert{}\vert{} m.includes("vision") \vert{}\vert{} m.includes("gemma3"); }  function saveState() { saveCurrentIntoProfile(); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }  function syncWebToggleUi() { if (state.webSearchEnabled) { el.webToggleBtn.classList.add("active"); el.webStateBadge.textContent = "مفعّل"; } else { el.webToggleBtn.classList.remove("active"); el.webStateBadge.textContent = "متوقف"; } }  async function loadState() { const raw = localStorage.getItem(STORAGE_KEY) \vert{}\vert{} localStorage.getItem("ollama_colab_stream_ui_v19") \vert{}\vert{} localStorage.getItem("ollama_colab_stream_ui_v18"); if (raw) { try { const parsed = JSON.parse(raw); state = { ...state, ...parsed, profiles: { ...state.profiles, ...(parsed.profiles \vert{}\vert{} {}) } }; } catch (_) {} }  if (!state.systemPrompt \vert{}\vert{} !state.systemPrompt.trim()) { state.systemPrompt = DEFAULT_SYS_PROMPT; }  try { const res = await fetch(`./config.json?t=${Date.now()}`, { cache: "no-store" });
+        if (state.apiKey) headers["Authorization"] = `Bearer ${state.apiKey}`; if ((state.apiUrl \vert{}\vert{} "").includes("openrouter.ai")) { headers["HTTP-Referer"] = window.location.origin; headers["X-Title"] = "Personal AI Assistant"; } } else if (state.accessKey) { headers["X-Access-Key"] = state.accessKey; } return headers; }  function applyTheme() { const t = state.theme === "light" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); const metaTheme = document.querySelector('meta[name="theme-color"]'); if (metaTheme) metaTheme.setAttribute("content", t === "light" ? "#ffffff" : "#0d1117"); }  function isVisionModel(modelName) { const m = (modelName \vert{}\vert{} "").toLowerCase(); return m.includes("vl") \vert{}\vert{} m.includes("llava") \vert{}\vert{} m.includes("vision") \vert{}\vert{} m.includes("gemma3"); }  function saveState() { saveCurrentIntoProfile(); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }  function syncWebToggleUi() { if (state.webSearchEnabled) { el.webToggleBtn.classList.add("active"); el.webStateBadge.textContent = "مفعّل"; } else { el.webToggleBtn.classList.remove("active"); el.webStateBadge.textContent = "متوقف"; } }  async function loadState() { const raw = localStorage.getItem(STORAGE_KEY) \vert{}\vert{} localStorage.getItem("ollama_colab_stream_ui_v20") \vert{}\vert{} localStorage.getItem("ollama_colab_stream_ui_v19"); if (raw) { try { const parsed = JSON.parse(raw); state = { ...state, ...parsed, profiles: { ...state.profiles, ...(parsed.profiles \vert{}\vert{} {}) } }; } catch (_) {} }  if (!state.systemPrompt \vert{}\vert{} !state.systemPrompt.trim()) { state.systemPrompt = DEFAULT_SYS_PROMPT; }  try { const res = await fetch(`./config.json?t=${Date.now()}`, { cache: "no-store" });
         if (res.ok) {
           const cfg = await res.json();
           if (cfg && cfg.apiUrl && cfg.apiUrl.trim()) {
             const freshUrl = cfg.apiUrl.trim().replace(/\/+$/, "");
             state.profiles.ollama.apiUrl = freshUrl;
-            if (state.provider === "ollama") {
-              state.apiUrl = freshUrl;
-            }
+            if (state.provider === "ollama") state.apiUrl = freshUrl;
           }
         }
       } catch (_) {}
 
-      if (!state.chats.length) {
-        createNewChat();
-      } else if (!state.activeChatId || !state.chats.some(c => c.id === state.activeChatId)) {
-        state.activeChatId = state.chats[0].id;
-      }
+      if (!state.chats.length) createNewChat();
+      else if (!state.activeChatId || !state.chats.some(c => c.id === state.activeChatId)) state.activeChatId = state.chats[0].id;
 
-      if (!state.apiUrl && state.provider === "ollama") {
-        el.settingsBar.classList.add("open");
-      }
+      if (!state.apiUrl && state.provider === "ollama") el.settingsBar.classList.add("open");
 
       const pName = detectProfileName(state.provider, state.apiUrl);
       state.activeProfile = pName;
@@ -1224,9 +1113,7 @@
       if (state.apiUrl) checkHealth(true);
 
       setInterval(() => {
-        if (state.provider === "ollama" && state.apiUrl && !abortController) {
-          checkHealth(true);
-        }
+        if (state.provider === "ollama" && state.apiUrl && !abortController) checkHealth(true);
       }, 45000);
     }
 
@@ -1265,15 +1152,10 @@
 
     el.providerSelect.onchange = () => {
       const nextProv = el.providerSelect.value === "openai" ? "openai" : "ollama";
-      if (nextProv === "ollama") {
-        switchToProfile("ollama", { provider: "ollama", model: "qwen2.5:7b" });
-      } else {
+      if (nextProv === "ollama") switchToProfile("ollama", { provider: "ollama", model: "qwen2.5:7b" });
+      else {
         const prevOpenAi = state.activeProfile === "openrouter" ? "openrouter" : "groq";
-        switchToProfile(prevOpenAi, {
-          provider: "openai",
-          apiUrl: "https://api.groq.com/openai/v1",
-          model: "llama-3.1-8b-instant"
-        });
+        switchToProfile(prevOpenAi, { provider: "openai", apiUrl: "https://api.groq.com/openai/v1", model: "llama-3.1-8b-instant" });
       }
     };
 
@@ -1379,10 +1261,11 @@
       return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
-    function formatInlineClean(text) {
-      return text
-        .replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>')
-        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    function cleanInlineText(line) {
+      let s = line;
+      s = s.split("`").map((seg, i) => (i % 2 === 1 ? `<code class="msg-inline-code">${seg}</code>` : seg)).join("");
+      s = s.split("**").map((seg, i) => (i % 2 === 1 ? `<strong>${seg}</strong>` : seg)).join("");
+      return s;
     }
 
     function renderMarkdownTables(escapedText) {
@@ -1395,11 +1278,11 @@
           i + 1 < lines.length &&
           /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/.test(lines[i + 1])
         ) {
-          const headers = lines[i].split("|").map(c => formatInlineClean(c.trim())).filter(Boolean);
+          const headers = lines[i].split("|").map(c => cleanInlineText(c.trim())).filter(Boolean);
           i += 2;
           const rows = [];
           while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") {
-            rows.push(lines[i].split("|").map(c => formatInlineClean(c.trim())).filter(Boolean));
+            rows.push(lines[i].split("|").map(c => cleanInlineText(c.trim())).filter(Boolean));
             i++;
           }
           const thHtml = headers.map(h => `<th>${h}</th>`).join("");
@@ -1413,68 +1296,61 @@
       return out.join("\n");
     }
 
-    function formatProseBlocks(text) {
-      const normalized = text.replace(/\n{3,}/g, "\n\n");
-      const lines = renderMarkdownTables(normalized).split("\n");
-      const blocks = [];
-      let paraBuf = [];
-      let inTable = false;
-      let tableBuf = [];
+    function formatProsePart(part) {
+      const withTables = renderMarkdownTables(part);
+      const chunks = withTables.split('<div class="table-wrap">');
+      const result = [];
 
-      const flushPara = () => {
-        if (!paraBuf.length) return;
-        const joined = paraBuf.join("<br>").trim();
-        if (joined) blocks.push(`<p>${formatInlineClean(joined)}</p>`);
-        paraBuf = [];
-      };
-
-      for (const rawLine of lines) {
-        if (rawLine.startsWith('<div class="table-wrap">')) {
-          flushPara();
-          inTable = true;
-          tableBuf = [rawLine];
-          continue;
-        }
-        if (inTable) {
-          tableBuf.push(rawLine);
-          if (rawLine.endsWith("</div>")) {
-            blocks.push(tableBuf.join("\n"));
-            tableBuf = [];
-            inTable = false;
+      chunks.forEach((chunk, idx) => {
+        if (idx > 0) {
+          const endIdx = chunk.indexOf("</div>");
+          if (endIdx !== -1) {
+            result.push('<div class="table-wrap">' + chunk.slice(0, endIdx + 6));
+            chunk = chunk.slice(endIdx + 6);
           }
-          continue;
         }
+        const lines = chunk.split("\n");
+        let buf = [];
+        const flush = () => {
+          if (!buf.length) return;
+          result.push(`<p class="msg-para">${buf.join("<br>")}</p>`);
+          buf = [];
+        };
+        for (const raw of lines) {
+          const t = raw.trim();
+          if (!t) {
+            flush();
+            continue;
+          }
+          if (t.startsWith("### ")) {
+            flush();
+            result.push(`<div class="msg-heading">${cleanInlineText(t.slice(4).trim())}</div>`);
+          } else if (t.startsWith("## ")) {
+            flush();
+            result.push(`<div class="msg-heading">${cleanInlineText(t.slice(3).trim())}</div>`);
+          } else if (t.startsWith("# ")) {
+            flush();
+            result.push(`<div class="msg-heading">${cleanInlineText(t.slice(2).trim())}</div>`);
+          } else {
+            buf.push(cleanInlineText(t));
+          }
+        }
+        flush();
+      });
 
-        const t = rawLine.trim();
-        if (!t) {
-          flushPara();
-          continue;
-        }
-        if (t.startsWith("### ")) {
-          flushPara();
-          blocks.push(`<h3>${formatInlineClean(t.slice(4).trim())}</h3>`);
-        } else if (t.startsWith("## ")) {
-          flushPara();
-          blocks.push(`<h2>${formatInlineClean(t.slice(3).trim())}</h2>`);
-        } else if (t.startsWith("# ")) {
-          flushPara();
-          blocks.push(`<h2>${formatInlineClean(t.slice(2).trim())}</h2>`);
-        } else {
-          paraBuf.push(t);
-        }
-      }
-      flushPara();
-      return blocks.join("");
+      return result.join("");
     }
 
     function formatBasicMarkdown(text) {
       const escaped = escapeHtml(text || "");
-      return escaped.split("```").map((part, idx) => {
+      const pieces = escaped.split("```");
+      return pieces.map((piece, idx) => {
         if (idx % 2 === 1) {
-          const cleaned = part.replace(/^[a-zA-Z0-9_-]+\n/, "").trim();
-          return `<div class="code-block-wrap"><button class="copy-code-btn" type="button" onclick="copyCodeBlock(this)">نسخ</button><pre><code>${cleaned}</code></pre></div>`;
+          const nlIdx = piece.indexOf("\n");
+          const codeBody = (nlIdx !== -1 ? piece.slice(nlIdx + 1) : piece).trim();
+          return `<div class="code-block-wrap"><button class="copy-code-btn" type="button" onclick="copyCodeBlock(this)">نسخ</button><pre><code>${codeBody}</code></pre></div>`;
         }
-        return formatProseBlocks(part);
+        return formatProsePart(piece);
       }).join("");
     }
 
@@ -1501,9 +1377,7 @@
     };
 
     window.speakMessageText = function(msgIdx, btn) {
-      if (!("speechSynthesis" in window)) {
-        return alert("المتصفح الحالي لا يدعم تحويل النص إلى صوت.");
-      }
+      if (!("speechSynthesis" in window)) return alert("المتصفح الحالي لا يدعم تحويل النص إلى صوت.");
       if (window.speechSynthesis.speaking) {
         window.speechSynthesis.cancel();
         btn.textContent = "🔊 استماع";
@@ -1664,31 +1538,18 @@
     function selectRelevantChunks(text, query, chunkSize = 1800, maxChunks = 4) {
       if (!text || text.length <= 9000) return text;
       const chunks = [];
-      for (let i = 0; i < text.length; i += chunkSize) {
-        chunks.push(text.slice(i, i + chunkSize));
-      }
-      const terms = (query || "")
-        .toLowerCase()
-        .split(/[^a-zA-Z0-9_\u0600-\u06FF]+/)
-        .filter(t => t.length >= 2);
-
-      if (!terms.length) {
-        return chunks.slice(0, maxChunks).join("\n\n...\n\n");
-      }
-
+      for (let i = 0; i < text.length; i += chunkSize) chunks.push(text.slice(i, i + chunkSize));
+      const terms = (query || "").toLowerCase().split(/[^a-zA-Z0-9_\u0600-\u06FF]+/).filter(t => t.length >= 2);
+      if (!terms.length) return chunks.slice(0, maxChunks).join("\n\n...\n\n");
       const scored = chunks.map((ch, idx) => {
         const low = ch.toLowerCase();
         let score = 0;
-        terms.forEach(term => {
-          if (low.includes(term)) score += 1;
-        });
+        terms.forEach(term => { if (low.includes(term)) score += 1; });
         return { idx, ch, score };
       });
-
       scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
       const top = scored.slice(0, maxChunks).sort((a, b) => a.idx - b.idx);
-      return `[تم اختيار المقاطع الأكثر صلة من أصل ${chunks.length} مقاطع]\n\n` +
-        top.map(item => `--- مقطع ${item.idx + 1} ---\n${item.ch}`).join("\n\n");
+      return `[تم اختيار المقاطع الأكثر صلة من أصل ${chunks.length} مقاطع]\n\n` + top.map(item => `--- مقطع ${item.idx + 1} ---\n${item.ch}`).join("\n\n");
     }
 
     function summarizeCsvText(csvText, fileName) {
@@ -1702,9 +1563,7 @@
     }
 
     async function extractPdfText(file) {
-      if (!window.pdfjsLib) {
-        return `تعذر تحميل مكتبة قراءة PDF لملف ${file.name}.`;
-      }
+      if (!window.pdfjsLib) return `تعذر تحميل مكتبة قراءة PDF لملف ${file.name}.`;
       const buf = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
       const maxPages = Math.min(pdf.numPages, 25);
@@ -1727,13 +1586,8 @@
           img.onload = () => {
             let { width, height } = img;
             if (width > maxSide || height > maxSide) {
-              if (width > height) {
-                height = Math.round((height * maxSide) / width);
-                width = maxSide;
-              } else {
-                width = Math.round((width * maxSide) / height);
-                height = maxSide;
-              }
+              if (width > height) { height = Math.round((height * maxSide) / width); width = maxSide; }
+              else { width = Math.round((width * maxSide) / height); height = maxSide; }
             }
             const canvas = document.createElement("canvas");
             canvas.width = width;
@@ -1757,17 +1611,9 @@
       readSettings();
     }
 
-    el.plusBtn.onclick = (e) => {
-      e.stopPropagation();
-      el.plusMenu.classList.toggle("open");
-    };
-
+    el.plusBtn.onclick = (e) => { e.stopPropagation(); el.plusMenu.classList.toggle("open"); };
     el.plusMenu.onclick = (e) => e.stopPropagation();
-
-    el.attachMenuBtn.onclick = () => {
-      el.plusMenu.classList.remove("open");
-      el.fileInput.click();
-    };
+    el.attachMenuBtn.onclick = () => { el.plusMenu.classList.remove("open"); el.fileInput.click(); };
 
     el.fileInput.onchange = async (e) => {
       const files = Array.from(e.target.files || []);
@@ -1792,9 +1638,7 @@
       el.fileInput.value = "";
       renderAttachments();
       if (addedImage && state.provider === "ollama" && !isVisionModel(getActiveModelName())) {
-        if (confirm("رفعت صورة والنموذج الحالي لا يدعم الرؤية. هل تريد التحويل إلى نموذج رؤية الآن؟")) {
-          autoSelectVisionModelIfAvailable();
-        }
+        if (confirm("رفعت صورة والنموذج الحالي لا يدعم الرؤية. هل تريد التحويل إلى نموذج رؤية الآن؟")) autoSelectVisionModelIfAvailable();
       }
     };
 
@@ -1807,16 +1651,10 @@
       rec.continuous = false;
 
       let baseText = "";
-      rec.onstart = () => {
-        isRecording = true;
-        baseText = el.promptInput.value;
-        el.micBtn.classList.add("recording");
-      };
+      rec.onstart = () => { isRecording = true; baseText = el.promptInput.value; el.micBtn.classList.add("recording"); };
       rec.onresult = (event) => {
         let transcript = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
-        }
+        for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
         el.promptInput.value = (baseText ? baseText + " " : "") + transcript.trim();
         el.promptInput.dispatchEvent(new Event("input"));
       };
