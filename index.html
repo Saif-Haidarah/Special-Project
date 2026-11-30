@@ -770,20 +770,9 @@
       </div>
 
       <div class="field">
-        <label for="model-select">النموذج النشط</label>
+        <label for="model-select">النموذج النشط (اضغط «فحص» لجلب نماذج حسابك)</label>
         <div class="inline-row">
-          <select id="model-select" dir="ltr">
-            <option value="qwen2.5:7b">qwen2.5:7b (Ollama متوازن)</option>
-            <option value="qwen2.5:3b">qwen2.5:3b (Ollama سريع)</option>
-            <option value="deepseek-r1:1.5b">deepseek-r1:1.5b (Ollama استدلال خفيف)</option>
-            <option value="deepseek-r1:7b">deepseek-r1:7b (Ollama استدلال أعمق)</option>
-            <option value="qwen2.5vl:3b">qwen2.5vl:3b (Ollama رؤية خفيف)</option>
-            <option value="qwen2.5vl:7b">qwen2.5vl:7b (Ollama رؤية أدق)</option>
-            <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (Groq)</option>
-            <option value="qwen-qwq-32b">qwen-qwq-32b (Groq تفكير)</option>
-            <option value="qwen/qwen3-32b:free">qwen/qwen3-32b:free (OpenRouter مجاني)</option>
-            <option value="deepseek/deepseek-r1:free">deepseek/deepseek-r1:free (OpenRouter مجاني)</option>
-          </select>
+          <select id="model-select" dir="ltr"></select>
           <button class="btn danger" id="delete-model-btn" type="button">حذف</button>
         </div>
         <input type="text" id="custom-model-input" placeholder="اسم نموذج مخصص (اختياري)" dir="ltr" />
@@ -905,9 +894,32 @@
       if (btn) btn.style.display = "inline-flex";
     });
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v17";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v18";
     const DEFAULT_SYS_PROMPT =
       "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. كن مباشراً ودقيقاً ولا تكرر الجمل. لا تختلق روابط أو مصادر غير موجودة.";
+
+    const DEFAULT_MODELS_BY_PROFILE = {
+      ollama: [
+        "qwen2.5:7b",
+        "qwen2.5:3b",
+        "deepseek-r1:1.5b",
+        "deepseek-r1:7b",
+        "qwen2.5vl:3b",
+        "qwen2.5vl:7b"
+      ],
+      groq: [
+        "llama-3.1-8b-instant",
+        "llama-3.3-70b-versatile",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b"
+      ],
+      openrouter: [
+        "openrouter/free",
+        "qwen/qwen3-32b",
+        "deepseek/deepseek-r1-0528:free",
+        "google/gemma-3-27b-it:free"
+      ]
+    };
 
     const PRESETS = {
       default: DEFAULT_SYS_PROMPT,
@@ -921,6 +933,7 @@
     let recognition = null;
     let isRecording = false;
     let installedModels = [];
+    let cachedRemoteModels = { ollama: [], groq: [], openrouter: [] };
     let chatSearchQuery = "";
 
     let state = {
@@ -937,14 +950,14 @@
           provider: "openai",
           apiUrl: "https://api.groq.com/openai/v1",
           apiKey: "",
-          model: "llama-3.3-70b-versatile",
+          model: "llama-3.1-8b-instant",
           customModel: ""
         },
         openrouter: {
           provider: "openai",
           apiUrl: "https://openrouter.ai/api/v1",
           apiKey: "",
-          model: "qwen/qwen3-32b:free",
+          model: "openrouter/free",
           customModel: ""
         }
       },
@@ -1040,6 +1053,47 @@
       return "groq";
     }
 
+    function populateModelDropdown(pName, fetchedList = []) {
+      const defaults = DEFAULT_MODELS_BY_PROFILE[pName] || DEFAULT_MODELS_BY_PROFILE.ollama;
+      const merged = [];
+      const seen = new Set();
+
+      const addUnique = (id) => {
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        merged.push(id);
+      };
+
+      if (fetchedList.length) {
+        if (pName === "openrouter") {
+          addUnique("openrouter/free");
+          fetchedList.filter(id => id.endsWith(":free")).forEach(addUnique);
+          fetchedList.filter(id => !id.endsWith(":free")).forEach(addUnique);
+        } else {
+          fetchedList.forEach(addUnique);
+        }
+      } else {
+        defaults.forEach(addUnique);
+      }
+
+      if (state.model) addUnique(state.model);
+
+      el.modelSelect.innerHTML = "";
+      merged.forEach(id => {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = id;
+        el.modelSelect.appendChild(opt);
+      });
+
+      if (state.model && seen.has(state.model)) {
+        el.modelSelect.value = state.model;
+      } else if (merged.length) {
+        state.model = merged[0];
+        el.modelSelect.value = merged[0];
+      }
+    }
+
     function syncProfileChipsUi() {
       const current = state.activeProfile || detectProfileName(state.provider, state.apiUrl);
       el.presetOllamaBtn.classList.toggle("active-profile", current === "ollama");
@@ -1067,12 +1121,16 @@
       state.provider = target.provider || fallbackDefaults.provider || (pName === "ollama" ? "ollama" : "openai");
       state.apiUrl = (target.apiUrl || fallbackDefaults.apiUrl || "").trim();
       state.apiKey = (target.apiKey || "").trim();
-      state.model = target.model || fallbackDefaults.model || "qwen2.5:7b";
+      state.model = target.model || fallbackDefaults.model || (DEFAULT_MODELS_BY_PROFILE[pName]?.[0] || "qwen2.5:7b");
       state.customModel = (target.customModel || "").trim();
+      populateModelDropdown(pName, cachedRemoteModels[pName] || []);
       saveState();
       syncInputs();
       syncProviderUi();
       syncProfileChipsUi();
+      if (state.apiUrl && (state.provider === "ollama" || state.apiKey)) {
+        checkHealth(true);
+      }
     }
 
     function renderMathInContainer(targetEl) {
@@ -1155,27 +1213,11 @@
       }
     }
 
-    function syncModelOptions(modelsList) {
-      if (!Array.isArray(modelsList) || !modelsList.length) return;
-      const existingValues = new Set(Array.from(el.modelSelect.options).map(o => o.value));
-      modelsList.forEach(name => {
-        if (!existingValues.has(name)) {
-          const opt = document.createElement("option");
-          opt.value = name;
-          opt.textContent = name;
-          el.modelSelect.appendChild(opt);
-        }
-      });
-      if (modelsList.includes(state.model)) {
-        el.modelSelect.value = state.model;
-      }
-    }
-
     async function loadState() {
       const raw =
         localStorage.getItem(STORAGE_KEY) ||
-        localStorage.getItem("ollama_colab_stream_ui_v16") ||
-        localStorage.getItem("ollama_colab_stream_ui_v15");
+        localStorage.getItem("ollama_colab_stream_ui_v17") ||
+        localStorage.getItem("ollama_colab_stream_ui_v16");
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
@@ -1221,6 +1263,10 @@
         el.settingsBar.classList.add("open");
       }
 
+      const pName = detectProfileName(state.provider, state.apiUrl);
+      state.activeProfile = pName;
+      populateModelDropdown(pName, []);
+
       applyTheme();
       syncInputs();
       syncProviderUi();
@@ -1242,7 +1288,7 @@
       el.providerSelect.value = state.provider || "ollama";
       el.apiUrlInput.value = state.apiUrl || "";
       el.apiKeyInput.value = state.apiKey || "";
-      el.modelSelect.value = state.model || "qwen2.5:7b";
+      if (state.model) el.modelSelect.value = state.model;
       el.customModelInput.value = state.customModel || "";
       el.tempInput.value = state.temperature ?? 0.3;
       el.contextTurnsInput.value = state.contextTurns ?? 6;
@@ -1280,7 +1326,7 @@
         switchToProfile(prevOpenAi, {
           provider: "openai",
           apiUrl: "https://api.groq.com/openai/v1",
-          model: "llama-3.3-70b-versatile"
+          model: "llama-3.1-8b-instant"
         });
       }
     };
@@ -1293,7 +1339,7 @@
       switchToProfile("groq", {
         provider: "openai",
         apiUrl: "https://api.groq.com/openai/v1",
-        model: "llama-3.3-70b-versatile"
+        model: "llama-3.1-8b-instant"
       });
     };
 
@@ -1301,7 +1347,7 @@
       switchToProfile("openrouter", {
         provider: "openai",
         apiUrl: "https://openrouter.ai/api/v1",
-        model: "qwen/qwen3-32b:free"
+        model: "openrouter/free"
       });
     };
 
@@ -1593,7 +1639,7 @@
       if (!chat || !chat.messages.length) {
         const hint = document.createElement("div");
         hint.className = "msg assistant";
-        hint.textContent = "اختر المزود من الإعدادات في الأعلى ثم اكتب رسالتك هنا.";
+        hint.textContent = "اختر المزود من الإعدادات في الأعلى ثم اضغط «فحص» لجلب النماذج المتاحة لحسابك.";
         el.messages.appendChild(hint);
         return;
       }
@@ -1880,7 +1926,7 @@
 
     async function checkHealth(silent = false) {
       const baseUrl = readSettings();
-      const activeModel = getActiveModelName();
+      const pName = detectProfileName(state.provider, baseUrl);
       if (!baseUrl) return setStatus("err", "أدخل الرابط");
       if (!silent) setStatus("", "جاري الفحص...");
 
@@ -1888,10 +1934,26 @@
         try {
           const res = await fetch(`${baseUrl}/models`, {
             headers: getAuthHeaders(),
-            signal: AbortSignal.timeout(8000)
+            signal: AbortSignal.timeout(9000)
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
-          setStatus("ok", activeModel);
+          const data = await res.json();
+          const ids = Array.isArray(data.data)
+            ? data.data
+                .map(m => m.id)
+                .filter(id => id && !/whisper|tts|moderation|guard|embed/i.test(id))
+            : [];
+          if (ids.length) {
+            cachedRemoteModels[pName] = ids;
+            if (!ids.includes(state.model)) {
+              state.model = pName === "openrouter" && ids.includes("openrouter/free")
+                ? "openrouter/free"
+                : ids[0];
+            }
+            populateModelDropdown(pName, ids);
+            saveState();
+          }
+          setStatus("ok", `${pName} (${ids.length || "جاهز"})`);
         } catch (err) {
           setStatus("err", state.apiKey ? "تعذر التحقق" : "أدخل API Key");
         }
@@ -1906,7 +1968,9 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         installedModels = Array.isArray(data.models) ? data.models.map(m => m.name) : [];
-        syncModelOptions(installedModels);
+        cachedRemoteModels.ollama = installedModels;
+        populateModelDropdown("ollama", installedModels);
+        saveState();
         setStatus("ok", `متصل (${installedModels.length})`);
       } catch (err) {
         setStatus("err", "غير متصل");
@@ -2139,7 +2203,12 @@
 
         if (!res.ok) {
           const errText = await res.text();
-          throw new Error(`HTTP ${res.status}: ${errText}`);
+          let cleanErr = errText;
+          try {
+            const parsedErr = JSON.parse(errText);
+            cleanErr = parsedErr.error?.message || parsedErr.error || parsedErr.message || errText;
+          } catch (_) {}
+          throw new Error(`HTTP ${res.status}: ${cleanErr}`);
         }
 
         setStatus("ok", activeModel);
