@@ -300,6 +300,11 @@
       cursor: pointer;
     }
     .preset-chip:hover { color: var(--text); border-color: var(--accent); }
+    .preset-chip.active-profile {
+      color: #fff;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
 
     #messages {
       flex: 1;
@@ -518,7 +523,6 @@
       font-size: 0.85rem;
     }
 
-    /* شريط الكتابة الكبسولي */
     footer {
       background: var(--bg);
       padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
@@ -610,7 +614,6 @@
       color: var(--muted);
     }
 
-    /* قائمة + المنبثقة */
     .plus-menu {
       position: absolute;
       bottom: calc(58px + env(safe-area-inset-bottom));
@@ -749,9 +752,10 @@
           <option value="ollama">Ollama (خادم Colab / محلي)</option>
           <option value="openai">Groq / OpenRouter (OpenAI API)</option>
         </select>
-        <div class="presets-row">
-          <button class="preset-chip" type="button" id="preset-groq-btn">تعبئة Groq</button>
-          <button class="preset-chip" type="button" id="preset-openrouter-btn">تعبئة OpenRouter</button>
+        <div class="presets-row" id="profile-chips-row">
+          <button class="preset-chip" type="button" id="preset-ollama-btn">Ollama</button>
+          <button class="preset-chip" type="button" id="preset-groq-btn">Groq</button>
+          <button class="preset-chip" type="button" id="preset-openrouter-btn">OpenRouter</button>
         </div>
       </div>
 
@@ -901,7 +905,7 @@
       if (btn) btn.style.display = "inline-flex";
     });
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v16";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v17";
     const DEFAULT_SYS_PROMPT =
       "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. كن مباشراً ودقيقاً ولا تكرر الجمل. لا تختلق روابط أو مصادر غير موجودة.";
 
@@ -920,6 +924,30 @@
     let chatSearchQuery = "";
 
     let state = {
+      activeProfile: "ollama",
+      profiles: {
+        ollama: {
+          provider: "ollama",
+          apiUrl: "",
+          apiKey: "",
+          model: "qwen2.5:7b",
+          customModel: ""
+        },
+        groq: {
+          provider: "openai",
+          apiUrl: "https://api.groq.com/openai/v1",
+          apiKey: "",
+          model: "llama-3.3-70b-versatile",
+          customModel: ""
+        },
+        openrouter: {
+          provider: "openai",
+          apiUrl: "https://openrouter.ai/api/v1",
+          apiKey: "",
+          model: "qwen/qwen3-32b:free",
+          customModel: ""
+        }
+      },
       provider: "ollama",
       apiUrl: "",
       apiKey: "",
@@ -958,6 +986,7 @@
       toggleSettingsBtn: document.getElementById("toggle-settings-btn"),
       settingsBar: document.getElementById("settings-bar"),
       providerSelect: document.getElementById("provider-select"),
+      presetOllamaBtn: document.getElementById("preset-ollama-btn"),
       presetGroqBtn: document.getElementById("preset-groq-btn"),
       presetOpenrouterBtn: document.getElementById("preset-openrouter-btn"),
       apiUrlLabel: document.getElementById("api-url-label"),
@@ -1002,6 +1031,48 @@
         deferredInstallPrompt = null;
         el.installPwaBtn.style.display = "none";
       };
+    }
+
+    function detectProfileName(provider, url) {
+      if (provider === "ollama") return "ollama";
+      const low = (url || "").toLowerCase();
+      if (low.includes("openrouter")) return "openrouter";
+      return "groq";
+    }
+
+    function syncProfileChipsUi() {
+      const current = state.activeProfile || detectProfileName(state.provider, state.apiUrl);
+      el.presetOllamaBtn.classList.toggle("active-profile", current === "ollama");
+      el.presetGroqBtn.classList.toggle("active-profile", current === "groq");
+      el.presetOpenrouterBtn.classList.toggle("active-profile", current === "openrouter");
+    }
+
+    function saveCurrentIntoProfile() {
+      const pName = detectProfileName(state.provider, state.apiUrl);
+      state.activeProfile = pName;
+      state.profiles[pName] = {
+        provider: state.provider,
+        apiUrl: state.apiUrl,
+        apiKey: state.apiKey,
+        model: state.model,
+        customModel: state.customModel
+      };
+      syncProfileChipsUi();
+    }
+
+    function switchToProfile(pName, fallbackDefaults = {}) {
+      saveCurrentIntoProfile();
+      const target = state.profiles[pName] || {};
+      state.activeProfile = pName;
+      state.provider = target.provider || fallbackDefaults.provider || (pName === "ollama" ? "ollama" : "openai");
+      state.apiUrl = (target.apiUrl || fallbackDefaults.apiUrl || "").trim();
+      state.apiKey = (target.apiKey || "").trim();
+      state.model = target.model || fallbackDefaults.model || "qwen2.5:7b";
+      state.customModel = (target.customModel || "").trim();
+      saveState();
+      syncInputs();
+      syncProviderUi();
+      syncProfileChipsUi();
     }
 
     function renderMathInContainer(targetEl) {
@@ -1070,6 +1141,7 @@
     }
 
     function saveState() {
+      saveCurrentIntoProfile();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
@@ -1102,28 +1174,42 @@
     async function loadState() {
       const raw =
         localStorage.getItem(STORAGE_KEY) ||
-        localStorage.getItem("ollama_colab_stream_ui_v15") ||
-        localStorage.getItem("ollama_colab_stream_ui_v14");
+        localStorage.getItem("ollama_colab_stream_ui_v16") ||
+        localStorage.getItem("ollama_colab_stream_ui_v15");
       if (raw) {
-        try { state = { ...state, ...JSON.parse(raw) }; } catch (_) {}
+        try {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            profiles: { ...state.profiles, ...(parsed.profiles || {}) }
+          };
+        } catch (_) {}
       }
 
       if (!state.systemPrompt || !state.systemPrompt.trim()) {
         state.systemPrompt = DEFAULT_SYS_PROMPT;
       }
 
-      if (state.provider === "ollama") {
-        try {
-          const res = await fetch(`./config.json?t=${Date.now()}`, { cache: "no-store" });
-          if (res.ok) {
-            const cfg = await res.json();
-            if (cfg && cfg.apiUrl && cfg.apiUrl.trim()) {
-              state.apiUrl = cfg.apiUrl.trim().replace(/\/+$/, "");
-              saveState();
-            }
-          }
-        } catch (_) {}
+      const ollamaProf = state.profiles.ollama || {};
+      if (!ollamaProf.apiUrl && state.provider === "ollama" && state.apiUrl) {
+        ollamaProf.apiUrl = state.apiUrl;
       }
+
+      try {
+        const res = await fetch(`./config.json?t=${Date.now()}`, { cache: "no-store" });
+        if (res.ok) {
+          const cfg = await res.json();
+          if (cfg && cfg.apiUrl && cfg.apiUrl.trim()) {
+            const freshUrl = cfg.apiUrl.trim().replace(/\/+$/, "");
+            state.profiles.ollama.apiUrl = freshUrl;
+            if (state.provider === "ollama") {
+              state.apiUrl = freshUrl;
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          }
+        }
+      } catch (_) {}
 
       if (!state.chats.length) {
         createNewChat();
@@ -1131,9 +1217,14 @@
         state.activeChatId = state.chats[0].id;
       }
 
+      if (!state.apiUrl && state.provider === "ollama") {
+        el.settingsBar.classList.add("open");
+      }
+
       applyTheme();
       syncInputs();
       syncProviderUi();
+      syncProfileChipsUi();
       syncWebToggleUi();
       syncSendReadyState();
       renderChatList();
@@ -1180,22 +1271,38 @@
       return cleanUrl;
     }
 
-    el.providerSelect.onchange = () => readSettings();
+    el.providerSelect.onchange = () => {
+      const nextProv = el.providerSelect.value === "openai" ? "openai" : "ollama";
+      if (nextProv === "ollama") {
+        switchToProfile("ollama", { provider: "ollama", model: "qwen2.5:7b" });
+      } else {
+        const prevOpenAi = state.activeProfile === "openrouter" ? "openrouter" : "groq";
+        switchToProfile(prevOpenAi, {
+          provider: "openai",
+          apiUrl: "https://api.groq.com/openai/v1",
+          model: "llama-3.3-70b-versatile"
+        });
+      }
+    };
+
+    el.presetOllamaBtn.onclick = () => {
+      switchToProfile("ollama", { provider: "ollama", model: "qwen2.5:7b" });
+    };
 
     el.presetGroqBtn.onclick = () => {
-      el.providerSelect.value = "openai";
-      el.apiUrlInput.value = "https://api.groq.com/openai/v1";
-      el.modelSelect.value = "llama-3.3-70b-versatile";
-      el.customModelInput.value = "";
-      readSettings();
+      switchToProfile("groq", {
+        provider: "openai",
+        apiUrl: "https://api.groq.com/openai/v1",
+        model: "llama-3.3-70b-versatile"
+      });
     };
 
     el.presetOpenrouterBtn.onclick = () => {
-      el.providerSelect.value = "openai";
-      el.apiUrlInput.value = "https://openrouter.ai/api/v1";
-      el.modelSelect.value = "qwen/qwen3-32b:free";
-      el.customModelInput.value = "";
-      readSettings();
+      switchToProfile("openrouter", {
+        provider: "openai",
+        apiUrl: "https://openrouter.ai/api/v1",
+        model: "qwen/qwen3-32b:free"
+      });
     };
 
     el.pullModelBtn.onclick = async () => {
@@ -2210,7 +2317,6 @@
     el.stopBtn.onclick = () => { if (abortController) abortController.abort(); };
 
     [
-      el.providerSelect,
       el.apiUrlInput,
       el.apiKeyInput,
       el.modelSelect,
