@@ -28,6 +28,7 @@
       --err: #f85149;
       --border: #30363d;
       --code-bg: #010409;
+      --inline-code-bg: rgba(110, 118, 129, 0.22);
     }
 
     :root[data-theme="light"] {
@@ -44,6 +45,7 @@
       --err: #cf222e;
       --border: #d0d7de;
       --code-bg: #161b22;
+      --inline-code-bg: rgba(175, 184, 193, 0.28);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -314,7 +316,7 @@
       padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       width: 100%;
       max-width: 920px;
       margin: 0 auto;
@@ -324,10 +326,10 @@
       max-width: 100%;
       width: fit-content;
       min-width: 70px;
-      padding: 10px 13px;
+      padding: 11px 14px;
       border-radius: 14px;
-      line-height: 1.65;
-      font-size: 0.93rem;
+      line-height: 1.72;
+      font-size: 0.94rem;
       word-wrap: break-word;
       overflow-wrap: anywhere;
     }
@@ -345,6 +347,33 @@
       border: 1px solid var(--border);
       border-bottom-left-radius: 4px;
       width: 100%;
+    }
+
+    .msg h2, .msg h3, .msg h4 {
+      margin: 12px 0 6px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: var(--text);
+    }
+    .msg h2 { font-size: 1.08rem; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+    .msg h3 { font-size: 1rem; color: var(--accent); }
+    .msg h4 { font-size: 0.95rem; }
+
+    .msg p {
+      margin: 0 0 8px;
+    }
+    .msg p:last-child {
+      margin-bottom: 0;
+    }
+
+    .msg code.inline-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--inline-code-bg);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 0.85em;
+      direction: ltr;
+      unicode-bidi: isolate;
     }
 
     .katex-display {
@@ -488,7 +517,7 @@
       line-height: 1.45;
     }
 
-    .msg code {
+    .msg pre code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
@@ -694,11 +723,11 @@
       }
       #messages {
         padding: 10px;
-        gap: 8px;
+        gap: 10px;
       }
       .msg {
-        font-size: 0.9rem;
-        padding: 9px 12px;
+        font-size: 0.92rem;
+        padding: 10px 12px;
       }
     }
 
@@ -894,9 +923,9 @@
       if (btn) btn.style.display = "inline-flex";
     });
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v18";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v19";
     const DEFAULT_SYS_PROMPT =
-      "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. كن مباشراً ودقيقاً ولا تكرر الجمل. لا تختلق روابط أو مصادر غير موجودة.";
+      "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. نظّم إجابتك بعناوين واضحة وفقرات مريحة للقراءة دون تكرار أو حشو. لا تختلق روابط أو مصادر غير موجودة.";
 
     const DEFAULT_MODELS_BY_PROFILE = {
       ollama: [
@@ -923,9 +952,9 @@
 
     const PRESETS = {
       default: DEFAULT_SYS_PROMPT,
-      data: "أنت محلل بيانات وخبير SQL وجداول بيانات. أجب بالعربية الواضحة، وقدّم استعلامات SQL أو تحليلات رقمية منظمة، ووضّح الافتراضات والقيود بدقة دون اختلاق أرقام.",
-      code: "أنت مهندس برمجيات ومراجع أكواد عملي. أجب بالعربية الواضحة مع أكواد كاملة قابلة للتشغيل مباشرة دون نقص أو اختصار مخل، واشرح الأسباب الجذرية للمشكلات باختصار.",
-      editor: "أنت محرر نصوص عربي دقيق. أعد صياغة أو تنقيح النصوص بلغة عربية سليمة وواضحة ومباشرة تحفظ المعنى الأصلي دون حشو أو تكرار."
+      data: "أنت محلل بيانات وخبير SQL وجداول بيانات. أجب بالعربية الواضحة المنظمة بعناوين، وقدّم استعلامات SQL أو تحليلات رقمية دقيقة، ووضّح الافتراضات والقيود دون اختلاق أرقام.",
+      code: "أنت مهندس برمجيات ومراجع أكواد عملي. أجب بالعربية الواضحة مع عناوين منظمة وأكواد كاملة قابلة للتشغيل مباشرة دون نقص أو اختصار مخل، واشرح الأسباب الجذرية للمشكلات باختصار.",
+      editor: "أنت محرر نصوص عربي دقيق. أعد صياغة أو تنقيح النصوص بلغة عربية سليمة وواضحة ومريحة للقراءة مع عناوين منظمة تحفظ المعنى الأصلي دون حشو أو تكرار."
     };
 
     let abortController = null;
@@ -1175,71 +1204,7 @@
     function getAuthHeaders(extra = {}) {
       const headers = { ...extra };
       if (state.provider === "openai") {
-        if (state.apiKey) headers["Authorization"] = `Bearer ${state.apiKey}`;
-        if ((state.apiUrl || "").includes("openrouter.ai")) {
-          headers["HTTP-Referer"] = window.location.origin;
-          headers["X-Title"] = "Personal AI Assistant";
-        }
-      } else if (state.accessKey) {
-        headers["X-Access-Key"] = state.accessKey;
-      }
-      return headers;
-    }
-
-    function applyTheme() {
-      const t = state.theme === "light" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", t);
-      const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) metaTheme.setAttribute("content", t === "light" ? "#ffffff" : "#0d1117");
-    }
-
-    function isVisionModel(modelName) {
-      const m = (modelName || "").toLowerCase();
-      return m.includes("vl") || m.includes("llava") || m.includes("vision") || m.includes("gemma3");
-    }
-
-    function saveState() {
-      saveCurrentIntoProfile();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    function syncWebToggleUi() {
-      if (state.webSearchEnabled) {
-        el.webToggleBtn.classList.add("active");
-        el.webStateBadge.textContent = "مفعّل";
-      } else {
-        el.webToggleBtn.classList.remove("active");
-        el.webStateBadge.textContent = "متوقف";
-      }
-    }
-
-    async function loadState() {
-      const raw =
-        localStorage.getItem(STORAGE_KEY) ||
-        localStorage.getItem("ollama_colab_stream_ui_v17") ||
-        localStorage.getItem("ollama_colab_stream_ui_v16");
-      if (raw) {
-        try {
-          const parsed = JSON.parse(raw);
-          state = {
-            ...state,
-            ...parsed,
-            profiles: { ...state.profiles, ...(parsed.profiles || {}) }
-          };
-        } catch (_) {}
-      }
-
-      if (!state.systemPrompt || !state.systemPrompt.trim()) {
-        state.systemPrompt = DEFAULT_SYS_PROMPT;
-      }
-
-      const ollamaProf = state.profiles.ollama || {};
-      if (!ollamaProf.apiUrl && state.provider === "ollama" && state.apiUrl) {
-        ollamaProf.apiUrl = state.apiUrl;
-      }
-
-      try {
-        const res = await fetch(`./config.json?t=${Date.now()}`, { cache: "no-store" });
+        if (state.apiKey) headers["Authorization"] = `Bearer ${state.apiKey}`; if ((state.apiUrl \vert{}\vert{} "").includes("openrouter.ai")) { headers["HTTP-Referer"] = window.location.origin; headers["X-Title"] = "Personal AI Assistant"; } } else if (state.accessKey) { headers["X-Access-Key"] = state.accessKey; } return headers; }  function applyTheme() { const t = state.theme === "light" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); const metaTheme = document.querySelector('meta[name="theme-color"]'); if (metaTheme) metaTheme.setAttribute("content", t === "light" ? "#ffffff" : "#0d1117"); }  function isVisionModel(modelName) { const m = (modelName \vert{}\vert{} "").toLowerCase(); return m.includes("vl") \vert{}\vert{} m.includes("llava") \vert{}\vert{} m.includes("vision") \vert{}\vert{} m.includes("gemma3"); }  function saveState() { saveCurrentIntoProfile(); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }  function syncWebToggleUi() { if (state.webSearchEnabled) { el.webToggleBtn.classList.add("active"); el.webStateBadge.textContent = "مفعّل"; } else { el.webToggleBtn.classList.remove("active"); el.webStateBadge.textContent = "متوقف"; } }  async function loadState() { const raw = localStorage.getItem(STORAGE_KEY) \vert{}\vert{} localStorage.getItem("ollama_colab_stream_ui_v18") \vert{}\vert{} localStorage.getItem("ollama_colab_stream_ui_v17"); if (raw) { try { const parsed = JSON.parse(raw); state = { ...state, ...parsed, profiles: { ...state.profiles, ...(parsed.profiles \vert{}\vert{} {}) } }; } catch (_) {} }  if (!state.systemPrompt \vert{}\vert{} !state.systemPrompt.trim()) { state.systemPrompt = DEFAULT_SYS_PROMPT; }  const ollamaProf = state.profiles.ollama \vert{}\vert{} {}; if (!ollamaProf.apiUrl && state.provider === "ollama" && state.apiUrl) { ollamaProf.apiUrl = state.apiUrl; }  try { const res = await fetch(`./config.json?t=${Date.now()}`, { cache: "no-store" });
         if (res.ok) {
           const cfg = await res.json();
           if (cfg && cfg.apiUrl && cfg.apiUrl.trim()) {
@@ -1359,84 +1324,31 @@
       if (!modelName) return alert("اكتب اسم النموذج المراد سحبه.");
 
       el.pullModelBtn.disabled = true;
-      el.modelManagerStatus.textContent = `جاري سحب ${modelName}...`;
-      try {
-        const res = await fetch(`${baseUrl}/api/pull`, {
+      el.modelManagerStatus.textContent = `جاري سحب ${modelName}...`; try { const res = await fetch(`${baseUrl}/api/pull`, {
           method: "POST",
           headers: getAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ name: modelName, stream: true })
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        const reader = res.body?.getReader();
-        const decoder = new TextDecoder("utf-8");
-        let buf = "";
-
-        if (reader) {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            buf += decoder.decode(value, { stream: true });
-            const lines = buf.split("\n");
-            buf = lines.pop() || "";
-            for (const line of lines) {
-              if (!line.trim()) continue;
-              try {
-                const j = JSON.parse(line);
-                if (j.total && j.completed) {
-                  const pct = Math.min(100, Math.round((j.completed / j.total) * 100));
-                  el.modelManagerStatus.textContent = `سحب ${modelName}: ${pct}% (${j.status || ""})`;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);  const reader = res.body?.getReader(); const decoder = new TextDecoder("utf-8"); let buf = "";  if (reader) { while (true) { const { done, value } = await reader.read(); if (done) break; buf += decoder.decode(value, { stream: true }); const lines = buf.split("\n"); buf = lines.pop() \vert{}\vert{} ""; for (const line of lines) { if (!line.trim()) continue; try { const j = JSON.parse(line); if (j.total && j.completed) { const pct = Math.min(100, Math.round((j.completed / j.total) * 100)); el.modelManagerStatus.textContent = `سحب ${modelName}: ${pct}\% (${j.status || ""})`;
                 } else if (j.status) {
-                  el.modelManagerStatus.textContent = `سحب ${modelName}: ${j.status}`;
+                  el.modelManagerStatus.textContent = `سحب ${modelName}:${j.status}`;
                 }
               } catch (_) {}
             }
           }
         }
 
-        el.modelManagerStatus.textContent = `اكتمل سحب ${modelName} بنجاح.`;
-        el.pullModelInput.value = "";
-        state.model = modelName;
-        state.customModel = "";
-        await checkHealth(true);
-        el.modelSelect.value = modelName;
-        el.customModelInput.value = "";
-        readSettings();
-      } catch (err) {
-        el.modelManagerStatus.textContent = `تعذر سحب ${modelName}: ${err.message}`;
-      } finally {
-        el.pullModelBtn.disabled = false;
-      }
-    };
-
-    el.deleteModelBtn.onclick = async () => {
-      const baseUrl = readSettings();
-      if (state.provider !== "ollama") return alert("حذف النماذج متاح مع مزود Ollama فقط.");
-      if (!baseUrl) return alert("أدخل رابط النفق أولاً.");
-      const targetModel = getActiveModelName();
-      if (!targetModel) return;
-      if (!confirm(`حذف النموذج "${targetModel}" من خادم Colab؟`)) return;
+        el.modelManagerStatus.textContent = `اكتمل سحب ${modelName} بنجاح.`; el.pullModelInput.value = ""; state.model = modelName; state.customModel = ""; await checkHealth(true); el.modelSelect.value = modelName; el.customModelInput.value = ""; readSettings(); } catch (err) { el.modelManagerStatus.textContent = `تعذر سحب ${modelName}: ${err.message}`; } finally { el.pullModelBtn.disabled = false; } };  el.deleteModelBtn.onclick = async () => { const baseUrl = readSettings(); if (state.provider !== "ollama") return alert("حذف النماذج متاح مع مزود Ollama فقط."); if (!baseUrl) return alert("أدخل رابط النفق أولاً."); const targetModel = getActiveModelName(); if (!targetModel) return; if (!confirm(`حذف النموذج "${targetModel}" من خادم Colab؟`)) return;
 
       el.deleteModelBtn.disabled = true;
-      el.modelManagerStatus.textContent = `جاري حذف ${targetModel}...`;
-      try {
-        const res = await fetch(`${baseUrl}/api/delete`, {
+      el.modelManagerStatus.textContent = `جاري حذف ${targetModel}...`; try { const res = await fetch(`${baseUrl}/api/delete`, {
           method: "DELETE",
           headers: getAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ name: targetModel })
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        const opt = Array.from(el.modelSelect.options).find(o => o.value === targetModel);
-        if (opt && el.modelSelect.options.length > 1) opt.remove();
-        state.customModel = "";
-        el.customModelInput.value = "";
-        state.model = el.modelSelect.value || "qwen2.5:7b";
-        readSettings();
-        await checkHealth(true);
-        el.modelManagerStatus.textContent = `تم حذف ${targetModel}.`;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);  const opt = Array.from(el.modelSelect.options).find(o => o.value === targetModel); if (opt && el.modelSelect.options.length > 1) opt.remove(); state.customModel = ""; el.customModelInput.value = ""; state.model = el.modelSelect.value \vert{}\vert{} "qwen2.5:7b"; readSettings(); await checkHealth(true); el.modelManagerStatus.textContent = `تم حذف ${targetModel}.`;
       } catch (err) {
-        el.modelManagerStatus.textContent = `تعذر حذف ${targetModel}: ${err.message}`;
+        el.modelManagerStatus.textContent = `تعذر حذف ${targetModel}:${err.message}`;
       } finally {
         el.deleteModelBtn.disabled = false;
       }
@@ -1502,6 +1414,15 @@
       return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
+    function formatInlineClean(text) {
+      let out = text;
+      out = out.replace(/`([^`\n]+)`/g, (_, codePart) => {
+        return `<code class="inline-code">${codePart}</code>`;
+      });
+      out = out.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+      return out;
+    }
+
     function renderMarkdownTables(escapedText) {
       const lines = escapedText.split("\n");
       const out = [];
@@ -1512,11 +1433,11 @@
           i + 1 < lines.length &&
           /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/.test(lines[i + 1])
         ) {
-          const headers = lines[i].split("|").map(c => c.trim()).filter(Boolean);
+          const headers = lines[i].split("|").map(c => formatInlineClean(c.trim())).filter(Boolean);
           i += 2;
           const rows = [];
           while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") {
-            rows.push(lines[i].split("|").map(c => c.trim()).filter(Boolean));
+            rows.push(lines[i].split("|").map(c => formatInlineClean(c.trim())).filter(Boolean));
             i++;
           }
           const thHtml = headers.map(h => `<th>${h}</th>`).join("");
@@ -1530,6 +1451,27 @@
       return out.join("\n");
     }
 
+    function formatProseBlocks(text) {
+      const normalized = text.replace(/\n{3,}/g, "\n\n");
+      const withTables = renderMarkdownTables(normalized);
+      const chunks = withTables.split(/(<div class="table-wrap">[\s\S]*?<\/div>)/g);
+
+      return chunks.map(chunk => {
+        if (chunk.startsWith('<div class="table-wrap">')) return chunk;
+        return chunk.split(/\n\n+/).map(para => {
+          const trimmed = para.trim();
+          if (!trimmed) return "";
+          const h3Match = trimmed.match(/^###\s+(.+)$/);
+          if (h3Match) return `<h3>${formatInlineClean(h3Match[1].trim())}</h3>`;
+          const h2Match = trimmed.match(/^##\s+(.+)$/);
+          if (h2Match) return `<h2>${formatInlineClean(h2Match[1].trim())}</h2>`;
+          const h1Match = trimmed.match(/^#\s+(.+)$/);
+          if (h1Match) return `<h2>${formatInlineClean(h1Match[1].trim())}</h2>`;
+          return `<p>${formatInlineClean(trimmed).replace(/\n/g, "<br>")}</p>`;
+        }).filter(Boolean).join("");
+      }).join("");
+    }
+
     function formatBasicMarkdown(text) {
       const escaped = escapeHtml(text || "");
       return escaped.split(/```/).map((part, idx) => {
@@ -1537,7 +1479,7 @@
           const cleaned = part.replace(/^[a-zA-Z0-9_-]+\n/, "").trim();
           return `<div class="code-block-wrap"><button class="copy-code-btn" type="button" onclick="copyCodeBlock(this)">نسخ</button><pre><code>${cleaned}</code></pre></div>`;
         }
-        return renderMarkdownTables(part).replace(/\n/g, "<br>");
+        return formatProseBlocks(part);
       }).join("");
     }
 
@@ -2145,6 +2087,7 @@
       const eligible = chat.messages.slice(chat.contextStartIdx, -1).slice(-state.contextTurns);
       eligible.forEach(m => {
         const cleanPrev = (m.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+        if (!cleanPrev) return;
         const item = { role: m.role, content: cleanPrev };
         if (m.role === "user" && Array.isArray(m.images) && m.images.length && visionActive) {
           item.images = m.images;
@@ -2174,12 +2117,15 @@
       try {
         const isOpenAi = state.provider === "openai";
         const endpoint = isOpenAi ? `${baseUrl}/chat/completions` : `${baseUrl}/api/chat`;
+        const cleanOpenAiMessages = chatMessages
+          .filter(m => typeof m.content === "string" && m.content.trim().length > 0)
+          .map(({ role, content }) => ({ role, content }));
+
         const payload = isOpenAi
           ? {
               model: activeModel,
-              messages: chatMessages.map(({ images, ...rest }) => rest),
+              messages: cleanOpenAiMessages,
               temperature: state.temperature,
-              top_p: 0.9,
               stream: true
             }
           : {
