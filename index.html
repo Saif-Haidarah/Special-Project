@@ -807,7 +807,7 @@
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v13";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v14";
     const DEFAULT_SYS_PROMPT =
       "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. كن مباشراً ودقيقاً ولا تكرر الجمل. لا تختلق روابط أو مصادر غير موجودة.";
 
@@ -977,7 +977,10 @@
     }
 
     async function loadState() {
-      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("ollama_colab_stream_ui_v12");
+      const raw =
+        localStorage.getItem(STORAGE_KEY) ||
+        localStorage.getItem("ollama_colab_stream_ui_v13") ||
+        localStorage.getItem("ollama_colab_stream_ui_v12");
       if (raw) {
         try { state = { ...state, ...JSON.parse(raw) }; } catch (_) {}
       }
@@ -1893,7 +1896,8 @@
               messages: chatMessages,
               options: {
                 temperature: state.temperature,
-                repeat_penalty: 1.2,
+                repeat_penalty: 1.1,
+                num_ctx: 8192,
                 top_p: 0.9
               },
               stream: true
