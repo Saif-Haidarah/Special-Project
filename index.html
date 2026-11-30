@@ -840,7 +840,7 @@
       if (btn) btn.style.display = "inline-flex";
     });
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v23";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v24";
     const DEFAULT_SYS_PROMPT =
       "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. نظّم إجابتك بعناوين واضحة وفقرات مريحة للقراءة دون تكرار أو حشو. لا تختلق روابط أو مصادر غير موجودة.";
 
@@ -1127,9 +1127,9 @@
     async function loadState() {
       const raw =
         localStorage.getItem(STORAGE_KEY) ||
+        localStorage.getItem("ollama_colab_stream_ui_v23") ||
         localStorage.getItem("ollama_colab_stream_ui_v22") ||
-        localStorage.getItem("ollama_colab_stream_ui_v21") ||
-        localStorage.getItem("ollama_colab_stream_ui_v20");
+        localStorage.getItem("ollama_colab_stream_ui_v21");
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
@@ -1195,10 +1195,20 @@
       el.systemPromptInput.value = state.systemPrompt || DEFAULT_SYS_PROMPT;
     }
 
+    function stripUrlSuffix(url) {
+      let u = (url || "").trim();
+      while (u.endsWith("/")) u = u.slice(0, -1);
+      const low = u.toLowerCase();
+      const s1 = "/v1/chat/completions";
+      const s2 = "/chat/completions";
+      if (low.endsWith(s1)) u = u.slice(0, -s1.length);
+      else if (low.endsWith(s2)) u = u.slice(0, -s2.length);
+      return u;
+    }
+
     function readSettings() {
       state.provider = el.providerSelect.value === "openai" ? "openai" : "ollama";
-      let cleanUrl = (el.apiUrlInput.value || "").trim().replace(/\/+$/, "");
-      cleanUrl = cleanUrl.replace(/\/v1\/chat\/completions$/i, "").replace(/\/chat\/completions$/i, "");
+      const cleanUrl = stripUrlSuffix(el.apiUrlInput.value);
       state.apiUrl = cleanUrl;
       state.apiKey = (el.apiKeyInput.value || "").trim();
       state.model = el.modelSelect.value;
@@ -1376,7 +1386,10 @@
     }
 
     function escapeHtml(str) {
-      return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return (str || "")
+        .split("&").join("&amp;")
+        .split("<").join("&lt;")
+        .split(">").join("&gt;");
     }
 
     function cleanInlineText(line) {
@@ -1386,21 +1399,31 @@
       return s;
     }
 
+    function isTableSeparatorLine(line) {
+      const t = (line || "").trim();
+      if (!t || t.indexOf("-") === -1) return false;
+      for (let i = 0; i < t.length; i++) {
+        const ch = t[i];
+        if (ch !== "|" && ch !== "-" && ch !== ":" && ch !== " ") return false;
+      }
+      return true;
+    }
+
+    function splitPipeCells(line) {
+      return line.split("|").map(function (c) { return cleanInlineText(c.trim()); }).filter(Boolean);
+    }
+
     function renderMarkdownTables(escapedText) {
       const lines = escapedText.split("\n");
       const out = [];
       let i = 0;
       while (i < lines.length) {
-        if (
-          lines[i].indexOf("|") !== -1 &&
-          i + 1 < lines.length &&
-          /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/.test(lines[i + 1])
-        ) {
-          const headers = lines[i].split("|").map(function (c) { return cleanInlineText(c.trim()); }).filter(Boolean);
+        if (lines[i].indexOf("|") !== -1 && i + 1 < lines.length && isTableSeparatorLine(lines[i + 1])) {
+          const headers = splitPipeCells(lines[i]);
           i += 2;
           const rows = [];
           while (i < lines.length && lines[i].indexOf("|") !== -1 && lines[i].trim() !== "") {
-            rows.push(lines[i].split("|").map(function (c) { return cleanInlineText(c.trim()); }).filter(Boolean));
+            rows.push(splitPipeCells(lines[i]));
             i++;
           }
           const thHtml = headers.map(function (h) { return "<th>" + h + "</th>"; }).join("");
@@ -1475,6 +1498,17 @@
       }).join("");
     }
 
+    function stripThinkTags(text) {
+      let cur = text || "";
+      while (cur.indexOf("<think>") !== -1 && cur.indexOf("</think>") !== -1) {
+        const s = cur.indexOf("<think>");
+        const e = cur.indexOf("</think>");
+        if (e < s) break;
+        cur = cur.slice(0, s) + cur.slice(e + 8);
+      }
+      return cur.trim();
+    }
+
     window.copyCodeBlock = function (btn) {
       const codeEl = btn.parentElement.querySelector("code");
       if (!codeEl || !navigator.clipboard) return;
@@ -1489,7 +1523,7 @@
       const chat = getActiveChat();
       const m = chat && chat.messages ? chat.messages[msgIdx] : null;
       if (!m || !navigator.clipboard) return;
-      const cleanText = (m.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+      const cleanText = stripThinkTags(m.content);
       navigator.clipboard.writeText(cleanText).then(function () {
         const prev = btn.textContent;
         btn.textContent = "تم النسخ";
@@ -1507,11 +1541,8 @@
       const chat = getActiveChat();
       const m = chat && chat.messages ? chat.messages[msgIdx] : null;
       if (!m) return;
-      const cleanText = (m.content || "")
-        .replace(/<think>[\s\S]*?<\/think>/g, "")
-        .replace(/```[\s\S]*?```/g, " مقطع برمجي ")
-        .trim()
-        .slice(0, 2500);
+      const noThink = stripThinkTags(m.content);
+      const cleanText = noThink.split("```").filter(function (_, i) { return i % 2 === 0; }).join(" ").trim().slice(0, 2500);
       if (!cleanText) return;
       const utter = new SpeechSynthesisUtterance(cleanText);
       utter.lang = "ar-SA";
@@ -1691,8 +1722,12 @@
         top.map(function (item) { return "--- مقطع " + (item.idx + 1) + " ---\n" + item.ch; }).join("\n\n");
     }
 
+    function splitLinesSimple(text) {
+      return (text || "").split("\r").join("").split("\n").filter(function (l) { return l.trim().length > 0; });
+    }
+
     function summarizeCsvText(csvText, fileName) {
-      const lines = csvText.split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
+      const lines = splitLinesSimple(csvText);
       if (!lines.length) return "ملف " + fileName + " فارغ.";
       const delimiter = lines[0].indexOf(";") !== -1 ? ";" : ",";
       const headers = lines[0].split(delimiter).map(function (h) { return h.trim(); });
@@ -1818,6 +1853,15 @@
       el.statusText.textContent = text;
     }
 
+    function isExcludedModel(id) {
+      const low = (id || "").toLowerCase();
+      return low.indexOf("whisper") !== -1 ||
+        low.indexOf("tts") !== -1 ||
+        low.indexOf("moderation") !== -1 ||
+        low.indexOf("guard") !== -1 ||
+        low.indexOf("embed") !== -1;
+    }
+
     async function checkHealth(silent) {
       const baseUrl = readSettings();
       const pName = detectProfileName(state.provider, baseUrl);
@@ -1830,7 +1874,7 @@
           if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
           const ids = Array.isArray(data.data)
-            ? data.data.map(function (m) { return m.id; }).filter(function (id) { return id && !/whisper|tts|moderation|guard|embed/i.test(id); })
+            ? data.data.map(function (m) { return m.id; }).filter(function (id) { return id && !isExcludedModel(id); })
             : [];
           if (ids.length) {
             cachedRemoteModels[pName] = ids;
@@ -1881,12 +1925,25 @@
       }
     };
 
+    function extractFirstUrl(text) {
+      const s = text || "";
+      const idxHttp = s.indexOf("http://");
+      const idxHttps = s.indexOf("https://");
+      let start = -1;
+      if (idxHttp !== -1 && idxHttps !== -1) start = Math.min(idxHttp, idxHttps);
+      else start = Math.max(idxHttp, idxHttps);
+      if (start === -1) return "";
+      let end = start;
+      while (end < s.length && " \n\r\t\"'<>".indexOf(s[end]) === -1) end++;
+      return s.slice(start, end);
+    }
+
     async function fetchWebContextIfNeeded(baseUrl, queryText) {
       if (state.provider !== "ollama" || !state.webSearchEnabled || !queryText) return "";
       try {
-        const urlMatch = queryText.match(/https?:\/\/[^\s]+/i);
-        const endpoint = urlMatch
-          ? baseUrl + "/web/fetch?url=" + encodeURIComponent(urlMatch[0])
+        const foundUrl = extractFirstUrl(queryText);
+        const endpoint = foundUrl
+          ? baseUrl + "/web/fetch?url=" + encodeURIComponent(foundUrl)
           : baseUrl + "/web/search?q=" + encodeURIComponent(queryText);
         const res = await fetch(endpoint, { headers: getAuthHeaders() });
         if (!res.ok) return "";
@@ -1991,7 +2048,7 @@
 
       const eligible = chat.messages.slice(chat.contextStartIdx, -1).slice(-state.contextTurns);
       eligible.forEach(function (m) {
-        const cleanPrev = (m.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+        const cleanPrev = stripThinkTags(m.content);
         if (!cleanPrev) return;
         const item = { role: m.role, content: cleanPrev };
         if (m.role === "user" && Array.isArray(m.images) && m.images.length && visionActive) item.images = m.images;
@@ -2096,6 +2153,16 @@
       URL.revokeObjectURL(url);
     }
 
+    function sanitizeFilename(name) {
+      let out = "";
+      const s = name || "chat";
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        out += isWordChar(ch) || ch === "-" ? ch : "_";
+      }
+      return out || "chat";
+    }
+
     el.exportJsonBtn.onclick = function () { downloadFile("chats-backup-" + new Date().toISOString().slice(0, 10) + ".json", "application/json;charset=utf-8", JSON.stringify(state.chats, null, 2)); };
     el.importJsonBtn.onclick = function () { el.importFileInput.click(); };
     el.importFileInput.onchange = async function (e) {
@@ -2121,7 +2188,7 @@
       const md = ["# " + chat.title + "\n"].concat(chat.messages.map(function (m) {
         return "## " + (m.role === "user" ? "أنت" : "المساعد") + "\n\n" + (m.content || "") + "\n";
       })).join("\n---\n\n");
-      downloadFile((chat.title.replace(/[^a-zA-Z0-9_-]+/g, "_") || "chat") + ".md", "text/markdown;charset=utf-8", md);
+      downloadFile(sanitizeFilename(chat.title) + ".md", "text/markdown;charset=utf-8", md);
     };
 
     el.chatSearchInput.oninput = function (e) { chatSearchQuery = e.target.value || ""; renderChatList(); };
