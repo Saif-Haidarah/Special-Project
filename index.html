@@ -55,6 +55,7 @@
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
       background: var(--bg);
       color: var(--text);
+      height: 100vh;
       height: 100dvh;
       display: flex;
       -webkit-text-size-adjust: 100%;
@@ -70,6 +71,7 @@
       gap: 10px;
       transition: transform 0.22s ease;
       z-index: 60;
+      flex-shrink: 0;
     }
 
     .brand {
@@ -97,11 +99,16 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 8px 11px;
-      font-size: 0.82rem;
+      padding: 7px 10px;
+      font-size: 0.8rem;
       cursor: pointer;
       transition: 0.15s;
       touch-action: manipulation;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
     }
 
     .btn:hover { opacity: 0.9; }
@@ -167,6 +174,7 @@
       flex-direction: column;
       min-width: 0;
       width: 100%;
+      height: 100%;
       position: relative;
       z-index: 10;
     }
@@ -174,37 +182,53 @@
     header {
       background: var(--panel);
       border-bottom: 1px solid var(--border);
-      padding: 8px 12px;
+      padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      flex-wrap: wrap;
       position: relative;
       z-index: 30;
+      flex-shrink: 0;
     }
 
     .header-left, .header-right {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 5px;
+      min-width: 0;
     }
-    .menu-toggle { display: none; position: relative; z-index: 50; }
+
+    .header-left {
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .header-right {
+      flex-shrink: 0;
+    }
+
+    .menu-toggle { display: none; position: relative; z-index: 50; flex-shrink: 0; }
 
     .status-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.77rem;
-      padding: 5px 9px;
+      font-size: 0.76rem;
+      padding: 5px 8px;
       border-radius: 999px;
       background: var(--panel-2);
       border: 1px solid var(--border);
-      max-width: 185px;
+      min-width: 0;
+      max-width: 150px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .status-badge span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .dot {
@@ -224,8 +248,9 @@
       display: none;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 10px;
-      max-height: 60dvh;
+      max-height: 55dvh;
       overflow-y: auto;
+      flex-shrink: 0;
     }
     .settings-bar.open { display: grid; }
 
@@ -278,22 +303,26 @@
 
     #messages {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 14px 12px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
     }
 
     .msg {
-      max-width: 860px;
+      max-width: 100%;
       width: fit-content;
-      min-width: 80px;
-      padding: 11px 14px;
+      min-width: 70px;
+      padding: 10px 13px;
       border-radius: 14px;
       line-height: 1.65;
-      font-size: 0.94rem;
+      font-size: 0.93rem;
       word-wrap: break-word;
       overflow-wrap: anywhere;
     }
@@ -306,7 +335,7 @@
     }
 
     .msg.assistant {
-      align-self: flex-end;
+      align-self: stretch;
       background: var(--panel);
       border: 1px solid var(--border);
       border-bottom-left-radius: 4px;
@@ -466,6 +495,7 @@
       flex-wrap: wrap;
       align-items: center;
       font-size: 0.8rem;
+      flex-shrink: 0;
     }
     .attachments-bar.has-items { display: flex; }
 
@@ -491,27 +521,28 @@
     /* شريط الكتابة الكبسولي */
     footer {
       background: var(--bg);
-      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+      padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
       position: relative;
+      flex-shrink: 0;
     }
 
     .composer-pill {
       display: flex;
       align-items: flex-end;
-      gap: 8px;
+      gap: 6px;
       background: var(--pill-bg);
       border: 1px solid var(--border);
-      border-radius: 26px;
-      padding: 6px 8px;
+      border-radius: 24px;
+      padding: 5px 7px;
       width: 100%;
       max-width: 860px;
       margin: 0 auto;
     }
 
     .pill-circle-btn {
-      width: 38px;
-      height: 38px;
-      min-width: 38px;
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
       border-radius: 50%;
       border: none;
       background: var(--pill-btn);
@@ -540,9 +571,9 @@
     }
 
     .pill-ghost-btn {
-      width: 34px;
-      height: 38px;
-      min-width: 34px;
+      width: 32px;
+      height: 36px;
+      min-width: 32px;
       border: none;
       background: transparent;
       color: var(--muted);
@@ -566,13 +597,13 @@
       color: var(--text);
       border: none;
       outline: none;
-      padding: 7px 4px;
+      padding: 6px 4px;
       font-size: 16px;
       font-family: inherit;
       resize: none;
-      min-height: 38px;
-      max-height: 150px;
-      line-height: 1.45;
+      min-height: 36px;
+      max-height: 140px;
+      line-height: 1.4;
     }
 
     #prompt-input::placeholder {
@@ -582,8 +613,8 @@
     /* قائمة + المنبثقة */
     .plus-menu {
       position: absolute;
-      bottom: calc(64px + env(safe-area-inset-bottom));
-      right: 14px;
+      bottom: calc(58px + env(safe-area-inset-bottom));
+      right: 12px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -635,14 +666,42 @@
       }
       aside.open { transform: translateX(0); }
       .menu-toggle { display: inline-flex; }
+      #shutdown-server-btn { display: none !important; }
+      .status-badge {
+        max-width: 110px;
+        padding: 4px 7px;
+        font-size: 0.72rem;
+      }
+      header .btn {
+        padding: 6px 8px;
+        font-size: 0.75rem;
+      }
       .settings-bar {
         grid-template-columns: 1fr;
+        padding: 10px;
+        gap: 8px;
+        max-height: 52dvh;
       }
       .span-full-desktop {
         grid-column: auto !important;
       }
       .field input, .field select, .field textarea, #chat-search-input {
         font-size: 16px;
+        padding: 7px 9px;
+      }
+      #messages {
+        padding: 10px;
+        gap: 8px;
+      }
+      .msg {
+        font-size: 0.9rem;
+        padding: 9px 12px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .settings-bar.open {
+        grid-template-columns: repeat(3, minmax(220px, 1fr));
       }
     }
   </style>
@@ -842,7 +901,7 @@
       if (btn) btn.style.display = "inline-flex";
     });
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v15";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v16";
     const DEFAULT_SYS_PROMPT =
       "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. كن مباشراً ودقيقاً ولا تكرر الجمل. لا تختلق روابط أو مصادر غير موجودة.";
 
@@ -1043,8 +1102,8 @@
     async function loadState() {
       const raw =
         localStorage.getItem(STORAGE_KEY) ||
-        localStorage.getItem("ollama_colab_stream_ui_v14") ||
-        localStorage.getItem("ollama_colab_stream_ui_v13");
+        localStorage.getItem("ollama_colab_stream_ui_v15") ||
+        localStorage.getItem("ollama_colab_stream_ui_v14");
       if (raw) {
         try { state = { ...state, ...JSON.parse(raw) }; } catch (_) {}
       }
@@ -1070,10 +1129,6 @@
         createNewChat();
       } else if (!state.activeChatId || !state.chats.some(c => c.id === state.activeChatId)) {
         state.activeChatId = state.chats[0].id;
-      }
-
-      if (!state.apiUrl) {
-        el.settingsBar.classList.add("open");
       }
 
       applyTheme();
@@ -1891,7 +1946,7 @@
       });
 
       el.promptInput.value = "";
-      el.promptInput.style.height = "38px";
+      el.promptInput.style.height = "36px";
       pendingAttachments = [];
       renderAttachments();
       saveState();
@@ -2175,8 +2230,8 @@
     });
 
     el.promptInput.addEventListener("input", () => {
-      el.promptInput.style.height = "38px";
-      el.promptInput.style.height = Math.min(el.promptInput.scrollHeight, 150) + "px";
+      el.promptInput.style.height = "36px";
+      el.promptInput.style.height = Math.min(el.promptInput.scrollHeight, 140) + "px";
       syncSendReadyState();
     });
 
