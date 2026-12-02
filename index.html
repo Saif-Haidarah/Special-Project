@@ -14,6 +14,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
   <style>
     :root[data-theme="dark"] {
       --bg: #0d1117;
@@ -335,6 +336,12 @@
     .msg-para { margin: 0 0 8px; }
     .msg-para:last-child { margin-bottom: 0; }
 
+    .msg-list {
+      margin: 4px 0 10px;
+      padding-right: 20px;
+    }
+    .msg-list li { margin-bottom: 4px; }
+
     .msg-inline-code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       background: var(--inline-code-bg);
@@ -353,6 +360,17 @@
     }
 
     .katex { direction: ltr; unicode-bidi: isolate; }
+
+    .mermaid-wrap {
+      margin: 10px 0;
+      padding: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      direction: ltr;
+      text-align: center;
+    }
 
     .msg-actions {
       display: flex;
@@ -822,14 +840,26 @@
     });
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.getRegistrations().then(function (regs) {
-        regs.forEach(function (r) { r.unregister(); });
-      }).catch(function () {});
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./service-worker.js").catch(function () {});
+      });
     }
 
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    let mermaidCounter = 0;
+    function initMermaid(themeMode) {
+      if (!window.mermaid || typeof window.mermaid.initialize !== "function") return;
+      try {
+        window.mermaid.initialize({
+          startOnLoad: false,
+          theme: themeMode === "light" ? "default" : "dark",
+          securityLevel: "loose"
+        });
+      } catch (_) {}
     }
 
     let deferredInstallPrompt = null;
@@ -840,9 +870,9 @@
       if (btn) btn.style.display = "inline-flex";
     });
 
-    const STORAGE_KEY = "ollama_colab_stream_ui_v24";
+    const STORAGE_KEY = "ollama_colab_stream_ui_v25";
     const DEFAULT_SYS_PROMPT =
-      "أجب دائماً باللغة العربية الفصحى الواضحة فقط. يمنع منعاً باتاً استخدام اللغة الصينية أو أي لغة أخرى إلا المصطلحات التقنية الإنجليزية عند الحاجة. نظّم إجابتك بعناوين واضحة وفقرات مريحة للقراءة دون تكرار أو حشو. لا تختلق روابط أو مصادر غير موجودة.";
+      "أجب بدقة ووضوح واختصار ذكي دون حشو أو مقدمات إنشائية أو تلوث بصري. نظّم الإجابة بعناوين رئيسية وفرعية واضحة، واستخدم النقاط (-) للعناصر والترقيم (1. 2. 3.) للخطوات. استخدم جداول Markdown فقط عند المقارنة، ومخطط ```mermaid عند توضيح تدفق أو بنية أو علاقة منطقية. لا تختلق روابط أو مصادر غير موجودة.";
 
     const DEFAULT_MODELS_BY_PROFILE = {
       ollama: ["qwen2.5:7b", "qwen2.5:3b", "deepseek-r1:1.5b", "deepseek-r1:7b", "qwen2.5vl:3b", "qwen2.5vl:7b"],
@@ -852,9 +882,9 @@
 
     const PRESETS = {
       default: DEFAULT_SYS_PROMPT,
-      data: "أنت محلل بيانات وخبير SQL وجداول بيانات. أجب بالعربية الواضحة المنظمة بعناوين، وقدّم استعلامات SQL أو تحليلات رقمية دقيقة، ووضّح الافتراضات والقيود دون اختلاق أرقام.",
-      code: "أنت مهندس برمجيات ومراجع أكواد عملي. أجب بالعربية الواضحة مع عناوين منظمة وأكواد كاملة قابلة للتشغيل مباشرة دون نقص أو اختصار مخل، واشرح الأسباب الجذرية للمشكلات باختصار.",
-      editor: "أنت محرر نصوص عربي دقيق. أعد صياغة أو تنقيح النصوص بلغة عربية سليمة وواضحة ومريحة للقراءة مع عناوين منظمة تحفظ المعنى الأصلي دون حشو أو تكرار."
+      data: "أنت محلل بيانات وخبير SQL وجداول بيانات. أجب بالعربية الواضحة المنظمة بعناوين ونقاط وجداول عند المقارنة، وقدّم استعلامات SQL أو تحليلات رقمية دقيقة، ووضّح الافتراضات والقيود دون حشو أو اختلاق أرقام.",
+      code: "أنت مهندس برمجيات ومراجع أكواد عملي. أجب بالعربية الواضحة مع عناوين منظمة وأكواد كاملة قابلة للتشغيل مباشرة دون نقص أو اختصار مخل، ومخطط mermaid عند الحاجة، واشرح الأسباب الجذرية باختصار.",
+      editor: "أنت محرر نصوص عربي دقيق. أعد صياغة أو تنقيح النصوص بلغة عربية سليمة وواضحة ومريحة للقراءة مع عناوين ونقاط منظمة تحفظ المعنى الأصلي دون حشو أو تكرار."
     };
 
     let abortController = null;
@@ -869,8 +899,8 @@
       activeProfile: "ollama",
       profiles: {
         ollama: { provider: "ollama", apiUrl: "", apiKey: "", model: "qwen2.5:7b", customModel: "" },
-        groq: { provider: "openai", apiUrl: "https://api.groq.com/openai/v1", apiKey: "", model: "llama-3.1-8b-instant", customModel: "" },
-        openrouter: { provider: "openai", apiUrl: "https://openrouter.ai/api/v1", apiKey: "", model: "openrouter/free", customModel: "" }
+        groq: { provider: "openai", apiUrl: "[https://api.groq.com/openai/v1](https://api.groq.com/openai/v1)", apiKey: "", model: "llama-3.1-8b-instant", customModel: "" },
+        openrouter: { provider: "openai", apiUrl: "[https://openrouter.ai/api/v1](https://openrouter.ai/api/v1)", apiKey: "", model: "openrouter/free", customModel: "" }
       },
       provider: "ollama",
       apiUrl: "",
@@ -1062,6 +1092,31 @@
       } catch (_) {}
     }
 
+    async function renderMermaidInContainer(targetEl) {
+      if (!targetEl || !window.mermaid || typeof window.mermaid.render !== "function") return;
+      const blocks = targetEl.querySelectorAll(".mermaid-source");
+      for (let i = 0; i < blocks.length; i++) {
+        const srcEl = blocks[i];
+        const code = (srcEl.textContent || "").trim();
+        if (!code) continue;
+        const wrap = srcEl.closest(".mermaid-wrap");
+        if (!wrap) continue;
+        const renderId = "mermaid_svg_" + (++mermaidCounter) + "_" + Date.now();
+        try {
+          const out = await window.mermaid.render(renderId, code);
+          const svgCode = out && out.svg ? out.svg : out;
+          wrap.innerHTML = svgCode;
+        } catch (_) {
+          // في حال لم يكتمل نص المخطط أثناء التدفق أو فيه خطأ صياغة، يُترك الكود قابلاً للنسخ بوضوح
+        }
+      }
+    }
+
+    function enhanceRenderedElement(targetEl) {
+      renderMathInContainer(targetEl);
+      renderMermaidInContainer(targetEl);
+    }
+
     function getActiveModelName() {
       return (state.customModel || "").trim() || state.model || "qwen2.5:7b";
     }
@@ -1091,8 +1146,10 @@
           headers["HTTP-Referer"] = window.location.origin;
           headers["X-Title"] = "Personal AI Assistant";
         }
-      } else if (state.accessKey) {
-        headers["X-Access-Key"] = state.accessKey;
+      } else {
+        if (state.accessKey) headers["X-Access-Key"] = state.accessKey;
+        const activeChat = getActiveChat();
+        if (activeChat && activeChat.id) headers["X-Session-Id"] = activeChat.id;
       }
       return headers;
     }
@@ -1100,6 +1157,7 @@
     function applyTheme() {
       const t = state.theme === "light" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", t);
+      initMermaid(t);
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) metaTheme.setAttribute("content", t === "light" ? "#ffffff" : "#0d1117");
     }
@@ -1127,9 +1185,9 @@
     async function loadState() {
       const raw =
         localStorage.getItem(STORAGE_KEY) ||
+        localStorage.getItem("ollama_colab_stream_ui_v24") ||
         localStorage.getItem("ollama_colab_stream_ui_v23") ||
-        localStorage.getItem("ollama_colab_stream_ui_v22") ||
-        localStorage.getItem("ollama_colab_stream_ui_v21");
+        localStorage.getItem("ollama_colab_stream_ui_v22");
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
@@ -1229,13 +1287,13 @@
       if (nextProv === "ollama") switchToProfile("ollama", { provider: "ollama", model: "qwen2.5:7b" });
       else {
         const prevOpenAi = state.activeProfile === "openrouter" ? "openrouter" : "groq";
-        switchToProfile(prevOpenAi, { provider: "openai", apiUrl: "https://api.groq.com/openai/v1", model: "llama-3.1-8b-instant" });
+        switchToProfile(prevOpenAi, { provider: "openai", apiUrl: "[https://api.groq.com/openai/v1](https://api.groq.com/openai/v1)", model: "llama-3.1-8b-instant" });
       }
     };
 
     el.presetOllamaBtn.onclick = function () { switchToProfile("ollama", { provider: "ollama", model: "qwen2.5:7b" }); };
-    el.presetGroqBtn.onclick = function () { switchToProfile("groq", { provider: "openai", apiUrl: "https://api.groq.com/openai/v1", model: "llama-3.1-8b-instant" }); };
-    el.presetOpenrouterBtn.onclick = function () { switchToProfile("openrouter", { provider: "openai", apiUrl: "https://openrouter.ai/api/v1", model: "openrouter/free" }); };
+    el.presetGroqBtn.onclick = function () { switchToProfile("groq", { provider: "openai", apiUrl: "[https://api.groq.com/openai/v1](https://api.groq.com/openai/v1)", model: "llama-3.1-8b-instant" }); };
+    el.presetOpenrouterBtn.onclick = function () { switchToProfile("openrouter", { provider: "openai", apiUrl: "[https://openrouter.ai/api/v1](https://openrouter.ai/api/v1)", model: "openrouter/free" }); };
 
     el.pullModelBtn.onclick = async function () {
       const baseUrl = readSettings();
@@ -1455,31 +1513,56 @@
         }
         const lines = work.split("\n");
         let buf = [];
-        function flush() {
+        let listItems = [];
+        let listType = "";
+
+        function flushPara() {
           if (!buf.length) return;
           result.push('<p class="msg-para">' + buf.join("<br>") + "</p>");
           buf = [];
         }
+
+        function flushList() {
+          if (!listItems.length) return;
+          const tag = listType === "ol" ? "ol" : "ul";
+          result.push("<" + tag + ' class="msg-list">' + listItems.join("") + "</" + tag + ">");
+          listItems = [];
+          listType = "";
+        }
+
         for (let i = 0; i < lines.length; i++) {
           const t = lines[i].trim();
           if (!t) {
-            flush();
+            flushPara();
+            flushList();
             continue;
           }
-          if (t.indexOf("### ") === 0) {
-            flush();
-            result.push('<div class="msg-heading">' + cleanInlineText(t.slice(4).trim()) + "</div>");
-          } else if (t.indexOf("## ") === 0) {
-            flush();
-            result.push('<div class="msg-heading">' + cleanInlineText(t.slice(3).trim()) + "</div>");
-          } else if (t.indexOf("# ") === 0) {
-            flush();
-            result.push('<div class="msg-heading">' + cleanInlineText(t.slice(2).trim()) + "</div>");
+
+          const ulMatch = t.match(/^[-*]\s+(.+)$/);
+          const olMatch = t.match(/^\d+\.\s+(.+)$/);
+
+          if (ulMatch) {
+            flushPara();
+            if (listType && listType !== "ul") flushList();
+            listType = "ul";
+            listItems.push("<li>" + cleanInlineText(ulMatch[1]) + "</li>");
+          } else if (olMatch) {
+            flushPara();
+            if (listType && listType !== "ol") flushList();
+            listType = "ol";
+            listItems.push("<li>" + cleanInlineText(olMatch[1]) + "</li>");
+          } else if (t.indexOf("### ") === 0 || t.indexOf("## ") === 0 || t.indexOf("# ") === 0) {
+            flushPara();
+            flushList();
+            const headingTxt = t.replace(/^#{1,3}\s+/, "");
+            result.push('<div class="msg-heading">' + cleanInlineText(headingTxt) + "</div>");
           } else {
+            flushList();
             buf.push(cleanInlineText(t));
           }
         }
-        flush();
+        flushPara();
+        flushList();
       });
 
       return result.join("");
@@ -1491,7 +1574,11 @@
       return pieces.map(function (piece, idx) {
         if (idx % 2 === 1) {
           const nlIdx = piece.indexOf("\n");
+          const firstLine = (nlIdx !== -1 ? piece.slice(0, nlIdx) : "").trim().toLowerCase();
           const codeBody = (nlIdx !== -1 ? piece.slice(nlIdx + 1) : piece).trim();
+          if (firstLine === "mermaid") {
+            return '<div class="mermaid-wrap"><pre class="mermaid-source" style="display:none">' + codeBody + "</pre><div class=\"code-block-wrap\"><button class=\"copy-code-btn\" type=\"button\" onclick=\"copyCodeBlock(this)\">نسخ</button><pre><code>" + codeBody + "</code></pre></div></div>";
+          }
           return '<div class="code-block-wrap"><button class="copy-code-btn" type="button" onclick="copyCodeBlock(this)">نسخ</button><pre><code>' + codeBody + "</code></pre></div>";
         }
         return formatProsePart(piece);
@@ -1621,7 +1708,7 @@
           inner += '<div class="msg-actions"><button class="mini-btn" type="button" onclick="speakMessageText(' + idx + ', this)">🔊 استماع</button><button class="mini-btn" type="button" onclick="copyMessageText(' + idx + ', this)">نسخ</button>' + regenBtn + "</div>";
         }
         div.innerHTML = inner;
-        renderMathInContainer(div);
+        enhanceRenderedElement(div);
         el.messages.appendChild(div);
       });
       el.messages.scrollTop = el.messages.scrollHeight;
@@ -1943,12 +2030,12 @@
       try {
         const foundUrl = extractFirstUrl(queryText);
         const endpoint = foundUrl
-          ? baseUrl + "/web/fetch?url=" + encodeURIComponent(foundUrl)
-          : baseUrl + "/web/search?q=" + encodeURIComponent(queryText);
+          ? baseUrl + "/web/fetch?url=" + encodeURIComponent(foundUrl) + "&q=" + encodeURIComponent(queryText.slice(0, 240))
+          : baseUrl + "/web/search?q=" + encodeURIComponent(queryText.slice(0, 240));
         const res = await fetch(endpoint, { headers: getAuthHeaders() });
         if (!res.ok) return "";
         const data = await res.json();
-        return (data.context || "").slice(0, 5000);
+        return (data.context || "").slice(0, 3200);
       } catch (_) {
         return "";
       }
@@ -1965,6 +2052,7 @@
       }
       if (thinkingDelta || contentDelta) {
         liveDiv.innerHTML = renderAssistantHtml(assistantMsg.content);
+        renderMathInContainer(liveDiv);
         el.messages.scrollTop = el.messages.scrollHeight;
       }
     }
@@ -2192,7 +2280,7 @@
     };
 
     el.chatSearchInput.oninput = function (e) { chatSearchQuery = e.target.value || ""; renderChatList(); };
-    el.themeToggleBtn.onclick = function () { state.theme = state.theme === "dark" ? "light" : "dark"; applyTheme(); saveState(); };
+    el.themeToggleBtn.onclick = function () { state.theme = state.theme === "dark" ? "light" : "dark"; applyTheme(); saveState(); renderMessages(); };
 
     el.presetsRow.querySelectorAll(".preset-chip").forEach(function (btn) {
       btn.onclick = function () {
