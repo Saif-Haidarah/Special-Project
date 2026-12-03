@@ -1,5 +1,6 @@
 (() => {
   const STORAGE_KEY = "cloud_assistant_state_v1";
+  const MAX_STORED_IMAGE_CHARS = 900_000;
   const SYSTEM_PRESETS = {
     default: "أجب بدقة ووضوح واختصار ذكي دون حشو أو مقدمات إنشائية. نظّم الإجابة بعناوين ونقاط واضحة.",
     data: "أنت محلل بيانات ومهندس SQL خبير. قدّم استعلامات واضحة، تحليلاً دقيقاً، وجداول مقارنة عند الحاجة.",
@@ -135,19 +136,34 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // في حال امتلاء التخزين المحلي، نقلّص أقدم الرسائل أو المحادثات غير النشطة ونحاول مرة واحدة
       try {
         const trimmedChats = state.chats.map((c) => ({
           ...c,
-          messages: Array.isArray(c.messages) ? c.messages.slice(-20) : []
+          messages: Array.isArray(c.messages)
+            ? c.messages.slice(-20).map((m) => ({
+                ...m,
+                attachments: Array.isArray(m.attachments)
+                  ? m.attachments.map((a) => ({ name: a.name, type: a.type, dataUrl: "" }))
+                  : []
+              }))
+            : []
         }));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, chats: trimmedChats }));
-        setModelStatus("تنبيه: تم تقليص سجل قديم لتفادي امتلاء مساحة التخزين المحلية.");
+        state.chats = trimmedChats;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        setModelStatus("تنبيه: تم تقليص سجل قديم أو صور لتفادي امتلاء التخزين المحلي.");
       } catch {
         setStatus("err", "تعذر حفظ البيانات محلياً");
       }
     }
   }
+
+  const debouncedSave = (() => {
+    let timerId = null;
+    return () => {
+      clearTimeout(timerId);
+      timerId = setTimeout(saveState, 350);
+    };
+  })();
 
   function getActiveChat() {
     return state.chats.find((c) => c.id === state.activeChatId) || state.chats[0];
@@ -177,10 +193,9 @@
       "aria-label",
       next === "dark" ? "تفعيل الوضع الفاتح" : "تفعيل الوضع الداكن"
     );
-    const metaTheme = document.querySelector('meta[name="theme-color"]:not([media])');
-    if (metaTheme) {
-      metaTheme.setAttribute("content", next === "light" ? "#f6f8fa" : "#0d1117");
-    }
+    document.querySelectorAll('meta[name="theme-color"]').forEach((metaEl) => {
+      metaEl.setAttribute("content", next === "light" ? "#f6f8fa" : "#0d1117");
+    });
     saveState();
   }
 
@@ -238,11 +253,11 @@
     }
   }
 
-  function setProvider(newProv, presetUrl = "") {
+  function setProvider(newProv, presetUrl = null) {
     const changed = state.provider !== newProv;
     state.provider = newProv === "openai" ? "openai" : "ollama";
     els.providerSelect.value = state.provider;
-    if (presetUrl) {
+    if (presetUrl !== null) {
       state.apiUrl = presetUrl;
       els.apiUrlInput.value = presetUrl;
     }
@@ -305,6 +320,14 @@
       const lines = part.split("\n");
       let inUl = false;
       let inOl = false;
+      let paraLines = [];
+
+      const flushPara = () => {
+        if (paraLines.length) {
+          htmlBlocks.push(`<p>${formatInlineMarkdown(paraLines.join(" "))}</p>`);
+          paraLines = [];
+        }
+      };
 
       const closeLists = () => {
         if (inUl) {
@@ -320,28 +343,33 @@
       for (const line of lines) {
         const trimmed = line.trim();
         if (!trimmed) {
+          flushPara();
           closeLists();
           continue;
         }
         if (/^---+$/.test(trimmed)) {
+          flushPara();
           closeLists();
           htmlBlocks.push("<hr />");
           continue;
         }
         const hMatch = trimmed.match(/^(#{1,6})\s+(.*)$/);
         if (hMatch) {
+          flushPara();
           closeLists();
           const lvl = hMatch[1].length;
           htmlBlocks.push(`<h${lvl}>${formatInlineMarkdown(hMatch[2])}</h${lvl}>`);
           continue;
         }
         if (trimmed.startsWith("> ")) {
+          flushPara();
           closeLists();
           htmlBlocks.push(`<blockquote>${formatInlineMarkdown(trimmed.slice(2))}</blockquote>`);
           continue;
         }
         const ulMatch = trimmed.match(/^[-*+]\s+(.*)$/);
         if (ulMatch) {
+          flushPara();
           if (inOl) {
             htmlBlocks.push("</ol>");
             inOl = false;
@@ -355,6 +383,7 @@
         }
         const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
         if (olMatch) {
+          flushPara();
           if (inUl) {
             htmlBlocks.push("</ul>");
             inUl = false;
@@ -368,8 +397,9 @@
         }
 
         closeLists();
-        htmlBlocks.push(`<p>${formatInlineMarkdown(line)}</p>`);
+        paraLines.push(trimmed);
       }
+      flushPara();
       closeLists();
     }
 
@@ -418,7 +448,8 @@
       const attWrap = document.createElement("div");
       attWrap.className = "msg-attachments";
       for (const att of msg.attachments) {
-        if (att.type && att.type.startsWith("image/") && att.dataUrl) {
+        const safeImg = typeof att.dataUrl === "string" && att.dataUrl.startsWith("data:image/");
+        if (att.type && att.type.startsWith("image/") && safeImg) {
           const img = document.createElement("img");
           img.className = "msg-att-thumb";
           img.src = att.dataUrl;
@@ -480,6 +511,7 @@
       delBtn.setAttribute("aria-label", `حذف محادثة ${chat.title || ""}`);
       delBtn.addEventListener("click", (e) => {
         e.stopPropagation();
+        if (!window.confirm(`حذف محادثة "${chat.title || "محادثة جديدة"}"؟`)) return;
         if (state.chats.length === 1) {
           const fresh = createNewChatObj();
           state.chats = [fresh];
@@ -750,6 +782,23 @@
     return parts.join("\n\n");
   }
 
+  function applyNdjsonLine(cleanLine, assistantMsg, assistantDomBody) {
+    if (!cleanLine) return;
+    try {
+      const obj = JSON.parse(cleanLine);
+      const delta = (obj.message && obj.message.content) || obj.response || "";
+      if (delta) {
+        assistantMsg.content += delta;
+        if (assistantDomBody) {
+          assistantDomBody.innerHTML = renderMarkdownLite(assistantMsg.content);
+          els.messages.scrollTop = els.messages.scrollHeight;
+        }
+      }
+    } catch {
+      // تجاهل سطر غير مكتمل أو غير JSON
+    }
+  }
+
   async function sendMessage() {
     if (isStreaming) return;
     const prompt = (els.promptInput.value || "").trim();
@@ -785,6 +834,8 @@
       chat.title = prompt.slice(0, 36) + (prompt.length > 36 ? "..." : "");
     }
 
+    const historyMsgs = buildContextMessages(chat);
+
     const attachmentSummary = pendingAttachments
       .filter((a) => !a.type || !a.type.startsWith("image/"))
       .map((a) => `[ملف: ${a.name}]\n${(a.textContent || "").slice(0, 2500)}`)
@@ -792,16 +843,22 @@
 
     const effectiveUserText = [prompt, attachmentSummary].filter(Boolean).join("\n\n");
 
+    const serializedAttachments = pendingAttachments.map((a) => {
+      const isImg = Boolean(a.type && a.type.startsWith("image/") && a.dataUrl);
+      const keepImg = isImg && a.dataUrl.length <= MAX_STORED_IMAGE_CHARS;
+      return {
+        name: a.name,
+        type: a.type,
+        dataUrl: keepImg ? a.dataUrl : ""
+      };
+    });
+
     const userMsg = {
       id: uid(),
       role: "user",
       content: effectiveUserText,
       ts: Date.now(),
-      attachments: pendingAttachments.map((a) => ({
-        name: a.name,
-        type: a.type,
-        dataUrl: a.type && a.type.startsWith("image/") ? a.dataUrl : ""
-      }))
+      attachments: serializedAttachments
     };
 
     chat.messages.push(userMsg);
@@ -824,17 +881,17 @@
     renderChatList();
     renderMessages();
 
-    const assistantDomBody = els.messages.lastElementChild ? els.messages.lastElementChild.querySelector(".msg-body") : null;
+    const lastMsgEl = els.messages.lastElementChild;
+    const assistantDomBody = lastMsgEl ? lastMsgEl.querySelector(".msg-body") : null;
     const controller = new AbortController();
     activeAbortController = controller;
     setStreamingState(true);
 
     try {
       const systemText = buildSystemInstruction();
-      const historyMsgs = buildContextMessages(chat).slice(0, -1); // استثناء رسالة المساعد الفارغة الحالية
+      const hasImage = userMsg.attachments.some((a) => a.dataUrl);
 
-      if (state.provider === "ollama" && !historyMsgs.length && !userMsg.attachments.some((a) => a.dataUrl)) {
-        // استخدام /api/smart-chat عند بدء جلسة أو رسالة مباشرة مدعومة بالذاكرة والبحث الاختياري
+      if (state.provider === "ollama" && historyMsgs.length === 0 && !hasImage) {
         const res = await fetchJsonSafe(`${base}/api/smart-chat`, {
           method: "POST",
           headers: buildHeaders(true),
@@ -849,9 +906,6 @@
           })
         });
         assistantMsg.content = (res.data && res.data.response) || "";
-        if (assistantDomBody) {
-          assistantDomBody.innerHTML = renderMarkdownLite(assistantMsg.content);
-        }
       } else if (state.provider === "ollama") {
         const msgs = [];
         if (systemText) msgs.push({ role: "system", content: systemText });
@@ -885,25 +939,13 @@
           const lines = buffer.split("\n");
           buffer = lines.pop() || "";
           for (const ln of lines) {
-            const clean = ln.trim();
-            if (!clean) continue;
-            try {
-              const obj = JSON.parse(clean);
-              const delta = (obj.message && obj.message.content) || obj.response || "";
-              if (delta) {
-                assistantMsg.content += delta;
-                if (assistantDomBody) {
-                  assistantDomBody.innerHTML = renderMarkdownLite(assistantMsg.content);
-                  els.messages.scrollTop = els.messages.scrollHeight;
-                }
-              }
-            } catch {
-              // تجاهل سطر غير مكتمل
-            }
+            applyNdjsonLine(ln.trim(), assistantMsg, assistantDomBody);
           }
         }
+        if (buffer.trim()) {
+          applyNdjsonLine(buffer.trim(), assistantMsg, assistantDomBody);
+        }
       } else {
-        // مزود متوافق مع OpenAI (Groq / OpenRouter)
         const msgs = [];
         if (systemText) msgs.push({ role: "system", content: systemText });
         msgs.push(...historyMsgs);
@@ -922,16 +964,10 @@
         });
         const choiceMsg = res.data && res.data.choices && res.data.choices[0] && res.data.choices[0].message;
         assistantMsg.content = (choiceMsg && choiceMsg.content) || "";
-        if (assistantDomBody) {
-          assistantDomBody.innerHTML = renderMarkdownLite(assistantMsg.content);
-        }
       }
 
       if (!assistantMsg.content.trim()) {
         assistantMsg.content = "لم يرد النموذج بنص.";
-        if (assistantDomBody) {
-          assistantDomBody.innerHTML = renderMarkdownLite(assistantMsg.content);
-        }
       }
       setStatus("ok", "جاهز");
     } catch (err) {
@@ -940,17 +976,21 @@
         assistantMsg.error = true;
         setStatus("ok", "تم الإيقاف");
       } else {
-        assistantMsg.content = `تعذر إكمال الطلب: ${err.message || "خطأ غير معروف"}`;
+        let errDetail = err && err.message ? err.message : "خطأ غير معروف";
+        if (err && err.name === "TypeError" && /fetch/i.test(errDetail)) {
+          errDetail = "تعذر الوصول للخادم. تحقق من أن النفق نشط، وCORS مسموح، والرابط صحيح.";
+        }
+        assistantMsg.content = `تعذر إكمال الطلب: ${errDetail}`;
         assistantMsg.error = true;
         setStatus("err", "خطأ في الاتصال");
       }
+    } finally {
+      saveState();
+      setStreamingState(false);
       if (assistantDomBody) {
         assistantDomBody.innerHTML = renderMarkdownLite(assistantMsg.content);
+        els.messages.scrollTop = els.messages.scrollHeight;
       }
-    } finally {
-      setStreamingState(false);
-      saveState();
-      renderMessages();
     }
   }
 
@@ -975,6 +1015,15 @@
           renderAttachmentsBar();
         };
         reader.readAsDataURL(file);
+      } else if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+        setModelStatus(`تنبيه: ملف PDF (${file.name}) يُرفق كاسم ملف حالياً دون استخراج تلقائي للنص.`);
+        pendingAttachments.push({
+          name: file.name,
+          type: file.type || "application/pdf",
+          dataUrl: "",
+          textContent: `[مرفق PDF: ${file.name}]`
+        });
+        renderAttachmentsBar();
       } else {
         const reader = new FileReader();
         reader.onload = () => {
@@ -1029,13 +1078,22 @@
   }
 
   function exportJson() {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json;charset=utf-8" });
+    const safeState = {
+      ...state,
+      apiKey: "",
+      shutdownToken: "",
+      accessKey: ""
+    };
+    const blob = new Blob([JSON.stringify(safeState, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
     a.download = `chats-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    if (state.apiKey || state.shutdownToken || state.accessKey) {
+      setStatus("ok", "تم التصدير دون مفاتيح سرية");
+    }
   }
 
   function importJson(file) {
@@ -1047,7 +1105,15 @@
         if (!Array.isArray(parsed.chats) || !parsed.chats.length) {
           throw new Error("ملف JSON لا يحتوي على محادثات صالحة.");
         }
-        state = { ...DEFAULT_STATE, ...parsed, chats: parsed.chats, activeChatId: parsed.chats[0].id };
+        state = {
+          ...DEFAULT_STATE,
+          ...parsed,
+          apiKey: state.apiKey,
+          shutdownToken: state.shutdownToken,
+          accessKey: state.accessKey,
+          chats: parsed.chats,
+          activeChatId: parsed.chats[0].id
+        };
         hydrateControlsFromState();
         saveState();
         renderChatList();
@@ -1078,19 +1144,19 @@
     URL.revokeObjectURL(url);
   }
 
-  async function tryLoadRemoteConfigJson() {
-    if (state.apiUrl) return;
+  async function tryLoadRemoteConfigJson(force = false) {
+    if (!force && state.apiUrl) return;
     try {
       const resp = await fetch("./config.json", { cache: "no-store" });
       if (!resp.ok) return;
       const cfg = await resp.json();
-      if (cfg && typeof cfg.apiUrl === "string" && cfg.apiUrl.trim()) {
+      if (cfg && typeof cfg.apiUrl === "string" && /^https?:\/\//i.test(cfg.apiUrl.trim())) {
         state.apiUrl = cfg.apiUrl.trim();
         els.apiUrlInput.value = state.apiUrl;
         saveState();
       }
     } catch {
-      // تجاهل بهدوء إذا لم يكن موجوداً أو فارغاً
+      // تجاهل بهدوء إذا لم يكن موجوداً أو غير صالح
     }
   }
 
@@ -1124,13 +1190,23 @@
       applyTheme(state.theme === "dark" ? "light" : "dark");
     });
 
-    els.providerSelect.addEventListener("change", () => {
-      setProvider(els.providerSelect.value);
+    els.providerSelect.addEventListener("change", async () => {
+      const nextProv = els.providerSelect.value === "openai" ? "openai" : "ollama";
+      if (nextProv !== state.provider) {
+        if (nextProv === "openai") {
+          const currentUrl = (els.apiUrlInput.value || state.apiUrl || "").trim();
+          setProvider("openai", currentUrl && !/trycloudflare|localhost|127\.0\.0\.1/i.test(currentUrl) ? currentUrl : "https://api.groq.com/openai/v1");
+        } else {
+          setProvider("ollama", "");
+          await tryLoadRemoteConfigJson(true);
+        }
+        setModelStatus("تم تغيير المزود — تحقق من الرابط واضغط فحص.");
+      }
     });
 
-    els.presetOllamaBtn.addEventListener("click", () => {
+    els.presetOllamaBtn.addEventListener("click", async () => {
       setProvider("ollama", "");
-      tryLoadRemoteConfigJson();
+      await tryLoadRemoteConfigJson(true);
     });
 
     els.presetGroqBtn.addEventListener("click", () => {
@@ -1153,7 +1229,7 @@
 
     els.customModelInput.addEventListener("input", () => {
       state.customModel = els.customModelInput.value;
-      saveState();
+      debouncedSave();
     });
 
     els.apiUrlInput.addEventListener("change", () => {
@@ -1178,12 +1254,12 @@
 
     els.memoryNotesInput.addEventListener("input", () => {
       state.memoryNotes = els.memoryNotesInput.value;
-      saveState();
+      debouncedSave();
     });
 
     els.systemPromptInput.addEventListener("input", () => {
       state.systemPrompt = els.systemPromptInput.value;
-      saveState();
+      debouncedSave();
     });
 
     els.presetsRow.addEventListener("click", (e) => {
@@ -1325,5 +1401,5 @@
   renderChatList();
   renderMessages();
   autoResizePrompt();
-  tryLoadRemoteConfigJson();
+  tryLoadRemoteConfigJson(false);
 })();
