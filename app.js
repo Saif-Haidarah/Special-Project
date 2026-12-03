@@ -198,7 +198,9 @@ function renderMessages() {
     renderMath(div);
     el.messages.appendChild(div);
   });
-  el.messages.scrollTop = el.messages.scrollHeight;
+ const isNearBottom = el.messages.scrollHeight - el.messages.scrollTop - el.messages.clientHeight < 140;
+if (isNearBottom) el.messages.scrollTop = el.messages.scrollHeight;
+
 }
 
 window.copyMsg = (idx) => {
