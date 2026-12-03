@@ -2,8 +2,10 @@
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0d1117" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1117" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+  <meta name="color-scheme" content="dark light" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -11,6 +13,19 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f81f7'/%3E%3Cpath d='M32 14l4.5 14 14 4.5-14 4.5L32 51l-4.5-14-14-4.5 14-4.5z' fill='%23ffffff'/%3E%3C/svg%3E" />
   <title>مساعدك السحابي — Ollama, Groq &amp; OpenRouter</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("theme");
+        if (!t && window.matchMedia) {
+          t = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        }
+        if (t === "light" || t === "dark") {
+          document.documentElement.dataset.theme = t;
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="./style.css?v=1" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
@@ -19,18 +34,18 @@
   <script defer src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 </head>
 <body>
-  <aside id="sidebar">
+  <aside id="sidebar" aria-label="المحادثات">
     <div class="brand">
       <h1>المحادثات</h1>
       <button class="btn primary" id="new-chat-btn" type="button">+ جديدة</button>
     </div>
-    <input type="search" id="chat-search-input" placeholder="ابحث في المحادثات..." />
+    <input type="search" id="chat-search-input" aria-label="ابحث في المحادثات" placeholder="ابحث في المحادثات..." />
     <div class="chat-list" id="chat-list"></div>
     <div class="sidebar-actions">
       <button class="btn" id="export-json-btn" type="button">تصدير JSON</button>
       <button class="btn" id="import-json-btn" type="button">استيراد JSON</button>
       <button class="btn" id="export-md-btn" type="button">حفظ MD</button>
-      <button class="btn" id="reset-context-btn" type="button">تقليل السياق</button>
+      <button class="btn" id="reset-context-btn" type="button" title="إزالة سجل المحادثة الحالية مع الإبقاء على الذاكرة الدائمة">تفريغ سياق الجلسة</button>
     </div>
     <input type="file" id="import-file-input" accept=".json,application/json" hidden />
     <button class="btn danger" id="clear-all-btn" type="button">مسح كل المحادثات</button>
@@ -39,22 +54,22 @@
   <main>
     <header>
       <div class="header-left">
-        <button class="btn menu-toggle" id="menu-btn" type="button" aria-label="القائمة">☰</button>
+        <button class="btn menu-toggle" id="menu-btn" type="button" aria-label="القائمة" aria-controls="sidebar" aria-expanded="false">☰</button>
         <div class="status-badge">
-          <span class="dot" id="status-dot"></span>
-          <span id="status-text">جاهز</span>
+          <span class="dot" id="status-dot" aria-hidden="true"></span>
+          <span id="status-text" role="status">جاهز</span>
         </div>
-        <button class="btn" id="check-health-btn" type="button">فحص</button>
+        <button class="btn" id="check-health-btn" type="button">فحص الاتصال</button>
         <button class="btn danger" id="shutdown-server-btn" type="button">إيقاف</button>
       </div>
       <div class="header-right">
-        <button class="btn" id="install-pwa-btn" type="button" style="display: none;">تثبيت</button>
-        <button class="btn" id="theme-toggle-btn" type="button" title="تبديل المظهر">🌓</button>
-        <button class="btn" id="toggle-settings-btn" type="button">الإعدادات</button>
+        <button class="btn" id="install-pwa-btn" type="button" aria-label="تثبيت التطبيق" style="display: none;">تثبيت</button>
+        <button class="btn" id="theme-toggle-btn" type="button" title="تبديل المظهر" aria-label="تبديل المظهر">🌓</button>
+        <button class="btn" id="toggle-settings-btn" type="button" aria-controls="settings-bar" aria-expanded="false">الإعدادات</button>
       </div>
     </header>
 
-    <section class="settings-bar" id="settings-bar">
+    <section class="settings-bar" id="settings-bar" aria-label="إعدادات المزود والنموذج">
       <div class="field">
         <label for="provider-select">نوع المزود (Provider)</label>
         <select id="provider-select">
@@ -68,52 +83,53 @@
         </div>
       </div>
 
-      <div class="field span-full-desktop" style="grid-column: span 2;">
+      <div class="field span-full-desktop">
         <label for="api-url-input" id="api-url-label">رابط النفق أو المزود</label>
-        <input type="url" id="api-url-input" placeholder="https://xxxx.trycloudflare.com" dir="ltr" />
+        <input type="url" id="api-url-input" placeholder="https://xxxx.trycloudflare.com" dir="ltr" autocomplete="off" spellcheck="false" />
       </div>
 
       <div class="field" id="api-key-field" style="display: none;">
         <label for="api-key-input">مفتاح API (Groq / OpenRouter)</label>
-        <input type="password" id="api-key-input" placeholder="gsk_... أو sk-or-v1-..." dir="ltr" />
+        <input type="password" id="api-key-input" placeholder="gsk_... أو sk-or-v1-..." dir="ltr" autocomplete="new-password" spellcheck="false" />
       </div>
 
       <div class="field">
-        <label for="model-select">النموذج النشط (اضغط «فحص» لجلب نماذج حسابك)</label>
+        <label for="model-select">النموذج النشط (اضغط «فحص الاتصال» لجلب نماذج حسابك)</label>
         <div class="inline-row">
           <select id="model-select" dir="ltr"></select>
-          <button class="btn danger" id="delete-model-btn" type="button">حذف</button>
+          <button class="btn danger" id="delete-model-btn" type="button" aria-label="حذف النموذج المحدد">حذف</button>
         </div>
-        <input type="text" id="custom-model-input" placeholder="اسم نموذج مخصص (اختياري)" dir="ltr" />
+        <input type="text" id="custom-model-input" placeholder="اسم نموذج مخصص (اختياري)" dir="ltr" autocomplete="off" spellcheck="false" />
       </div>
 
       <div class="field" id="pull-model-field">
         <label for="pull-model-input">سحب نموذج جديد (Ollama فقط)</label>
         <div class="inline-row">
-          <input type="text" id="pull-model-input" placeholder="مثال: qwen3:4b أو qwen2.5:3b" dir="ltr" />
+          <input type="text" id="pull-model-input" placeholder="مثال: qwen3:4b أو qwen2.5:3b" dir="ltr" autocomplete="off" spellcheck="false" />
           <button class="btn primary" id="pull-model-btn" type="button">سحب</button>
         </div>
-        <div class="model-manager-status" id="model-manager-status"></div>
+        <div class="model-manager-status" id="model-manager-status" role="status"></div>
       </div>
 
       <div class="field">
-        <label for="temp-input">Temperature (0 - 1.5)</label>
-        <input type="number" id="temp-input" step="0.1" min="0" max="1.5" value="0.3" />
+        <label for="temp-input">Temperature (0 - 2)</label>
+        <input type="number" id="temp-input" step="0.1" min="0" max="2" value="0.3" />
       </div>
 
       <div class="field">
         <label for="context-turns-input">عدد الرسائل المرسلة في السياق</label>
         <input type="number" id="context-turns-input" step="2" min="2" max="20" value="6" />
+        <small class="field-hint">يشمل رسائل المستخدم وردود المساعد الأخيرة.</small>
       </div>
 
       <div class="field" id="shutdown-token-field">
         <label for="shutdown-token-input">رمز إيقاف خادم Colab</label>
-        <input type="text" id="shutdown-token-input" placeholder="يظهر في مخرجات Colab" dir="ltr" />
+        <input type="text" id="shutdown-token-input" placeholder="يظهر في مخرجات Colab" dir="ltr" autocomplete="new-password" spellcheck="false" />
       </div>
 
       <div class="field" id="access-key-field">
         <label for="access-key-input">مفتاح الوصول للخادم (اختياري)</label>
-        <input type="text" id="access-key-input" placeholder="SERVER_ACCESS_KEY" dir="ltr" />
+        <input type="text" id="access-key-input" placeholder="SERVER_ACCESS_KEY" dir="ltr" autocomplete="new-password" spellcheck="false" />
       </div>
 
       <div class="field" style="grid-column: 1 / -1;">
@@ -123,7 +139,7 @@
 
       <div class="field" style="grid-column: 1 / -1;">
         <label for="system-prompt-input">تعليمات النظام (System Prompt)</label>
-        <input type="text" id="system-prompt-input" />
+        <textarea id="system-prompt-input" rows="2" autocomplete="off"></textarea>
         <div class="presets-row" id="presets-row">
           <button class="preset-chip" type="button" data-preset="default">عربي دقيق ومباشر</button>
           <button class="preset-chip" type="button" data-preset="data">محلل بيانات وSQL</button>
@@ -133,31 +149,31 @@
       </div>
     </section>
 
-    <div id="messages"></div>
+    <div id="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
 
     <div class="attachments-bar" id="attachments-bar"></div>
 
-    <div class="plus-menu" id="plus-menu">
+    <div class="plus-menu" id="plus-menu" role="group" aria-label="خيارات الإرفاق والبحث">
       <button class="plus-menu-item" type="button" id="attach-menu-btn">
         <span>📎 إرفاق ملف أو صورة</span>
       </button>
       <button class="plus-menu-item" type="button" id="web-toggle-btn">
         <span>🌐 البحث الحي بالويب</span>
-        <span class="badge-state" id="web-state-badge">متوقف</span>
+        <span class="badge-state" id="web-state-badge" aria-hidden="true">متوقف</span>
       </button>
     </div>
 
     <footer>
       <input type="file" id="file-input" accept=".txt,.md,.csv,.json,.py,.js,.html,.css,.log,.pdf,image/*" multiple hidden />
       <div class="composer-pill">
-        <button class="pill-circle-btn" id="plus-btn" type="button" aria-label="المزيد">
+        <button class="pill-circle-btn" id="plus-btn" type="button" aria-label="المزيد" aria-controls="plus-menu" aria-expanded="false">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
         </button>
 
-        <textarea id="prompt-input" rows="1" placeholder="كيف أستطيع مساعدتك اليوم؟"></textarea>
+        <textarea id="prompt-input" rows="1" aria-label="نص الرسالة" placeholder="كيف أستطيع مساعدتك اليوم؟"></textarea>
 
         <button class="pill-ghost-btn" id="mic-btn" type="button" aria-label="إدخال صوتي">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -167,7 +183,7 @@
           </svg>
         </button>
 
-        <button class="pill-circle-btn stop-action" id="stop-btn" type="button" aria-label="إيقاف">
+        <button class="pill-circle-btn stop-action" id="stop-btn" type="button" aria-label="إيقاف التوليد" hidden disabled>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
             <rect x="4" y="4" width="16" height="16" rx="2"></rect>
           </svg>
