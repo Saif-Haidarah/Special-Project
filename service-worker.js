@@ -1,4 +1,4 @@
-const CACHE_NAME = "cloud-ai-ui-v5";
+const CACHE_NAME = "cloud-ai-ui-v6";
 const STATIC_ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
