@@ -10,11 +10,31 @@ if (window.mermaid) {
 
 const STORAGE_KEY = "hybrid_ai_pwa_v4";
 const ENGINE_MODELS = {
-  gemini: ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
-  groq: ["deepseek-r1-distill-llama-70b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
-  openrouter: ["deepseek/deepseek-r1:free", "openrouter/free", "qwen/qwen3-32b:free"],
-  ollama: ["qwen2.5:1.5b", "qwen2.5:3b", "deepseek-r1:1.5b"]
+  gemini: [
+    "gemini-2.5-flash",
+    "gemini-2.5-pro",
+    "gemini-2.0-flash"
+  ],
+  groq: [
+    "llama-3.1-8b-instant",
+    "llama-3.3-70b-versatile",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b"
+  ],
+  openrouter: [
+    "openrouter/free",
+    "deepseek/deepseek-r1-0528:free",
+    "qwen/qwen3-32b",
+    "google/gemma-3-27b-it:free"
+  ],
+  ollama: [
+    "qwen2.5:1.5b",
+    "qwen2.5:3b",
+    "qwen2.5:7b",
+    "deepseek-r1:1.5b"
+  ]
 };
+
 
 let abortController = null;
 let activeVaultFiles = [];
