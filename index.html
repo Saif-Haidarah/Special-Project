@@ -7,12 +7,12 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./style.css?v=3" />
+  <link rel="stylesheet" href="./style.css?v=4" />
   <link rel="stylesheet" href="https://unpkg.com" />
   <script defer src="https://unpkg.com"></script>
   <script defer src="https://unpkg.com"></script>
   <script src="https://unpkg.com"></script>
-  <title>مساعدك السحابي — Lean AI</title>
+  <title>مساعدك السحابي — Hybrid AI</title>
 </head>
 <body>
   <aside id="sidebar">
@@ -22,7 +22,12 @@
     </div>
     <input type="search" id="chat-search" placeholder="ابحث في المحادثات..." />
     <div class="chat-list" id="chat-list"></div>
-    <button class="btn danger" id="clear-all-btn" type="button">مسح كل المحادثات</button>
+    <div class="sidebar-grid">
+      <button class="btn" id="export-json-btn" type="button">تصدير JSON</button>
+      <button class="btn" id="export-md-btn" type="button">حفظ MD</button>
+      <button class="btn danger" id="shutdown-btn" type="button">إيقاف الخادم</button>
+      <button class="btn danger" id="clear-all-btn" type="button">مسح الكل</button>
+    </div>
   </aside>
 
   <main>
@@ -33,38 +38,37 @@
         <button class="btn" id="check-health-btn" type="button">فحص</button>
       </div>
       <div class="header-right">
-        <button class="btn" id="toggle-artifact-btn" type="button">📊 لوحة Artifacts</button>
-        <button class="btn" id="theme-toggle-btn" type="button">🌓</button>
-        <button class="btn primary" id="toggle-settings-btn" type="button">الإعدادات</button>
+        <button class="btn" id="toggle-artifact-btn" type="button" title="لوحة Artifacts">📊</button>
+        <button class="btn" id="theme-toggle-btn" type="button" title="المظهر">🌓</button>
+        <button class="btn primary" id="toggle-settings-btn" type="button">⚙️</button>
       </div>
     </header>
 
-    <section class="settings-bar open" id="settings-bar">
+    <section class="settings-bar" id="settings-bar">
       <div class="field">
-        <label>المزود (Provider)</label>
-        <select id="provider-select">
-          <option value="lean">Colab Lean Server (CPU + Vault)</option>
-          <option value="openai">Groq / OpenRouter (OpenAI API)</option>
+        <label>المحرك الذكي (Engine)</label>
+        <select id="engine-select">
+          <option value="gemini">Google Gemini (مجاني وسريع)</option>
+          <option value="groq">Groq (سريع جداً + DeepSeek-R1)</option>
+          <option value="openrouter">OpenRouter (DeepSeek-R1 مفتوح)</option>
+          <option value="ollama">Colab CPU (Ollama المحلي)</option>
         </select>
-      </div>
-      <div class="field">
-        <label>رابط النفق أو المزود</label>
-        <input type="url" id="api-url-input" placeholder="https://trycloudflare.com" dir="ltr" />
-      </div>
-      <div class="field">
-        <label>مفتاح الوصول (SERVER_ACCESS_KEY / API Key)</label>
-        <input type="text" id="access-key-input" placeholder="الصق المفتاح هنا" dir="ltr" />
       </div>
       <div class="field">
         <label>النموذج النشط</label>
-        <select id="model-select" dir="ltr">
-          <option value="qwen2.5:3b">qwen2.5:3b</option>
-          <option value="qwen2.5:7b">qwen2.5:7b</option>
-        </select>
+        <select id="model-select" dir="ltr"></select>
       </div>
       <div class="field">
-        <label>Temperature</label>
-        <input type="number" id="temp-input" step="0.1" min="0" max="1.5" value="0.3" />
+        <label>رابط خادم Colab</label>
+        <input type="url" id="api-url-input" placeholder="https://trycloudflare.com" dir="ltr" />
+      </div>
+      <div class="field">
+        <label>مفتاح وصول الخادم (SERVER_ACCESS_KEY)</label>
+        <input type="password" id="access-key-input" placeholder="مفتاح الوصول السري" dir="ltr" />
+      </div>
+      <div class="field">
+        <label>مفتاح API خارجي (اختياري إن لم يُحفظ بكولاب)</label>
+        <input type="password" id="ext-key-input" placeholder="AIza... أو gsk_... أو sk-or..." dir="ltr" />
       </div>
     </section>
 
@@ -73,26 +77,36 @@
         <div id="messages"></div>
         <div class="attachments-bar" id="attachments-bar"></div>
 
+        <!-- نافذة اختيار ملفات الخزنة السابقة -->
+        <div class="vault-modal" id="vault-modal">
+          <div class="vault-modal-head">
+            <span>🗄️ ملفاتك المحفوظة في الخزنة</span>
+            <button class="btn" id="close-vault-btn" type="button">✕</button>
+          </div>
+          <div id="vault-list" class="vault-list"></div>
+        </div>
+
         <div class="plus-menu" id="plus-menu">
-          <button class="plus-menu-item" id="attach-menu-btn" type="button"><span>📎 إرفاق PDF أو صورة للخزنة</span></button>
+          <button class="plus-menu-item" id="attach-menu-btn" type="button"><span>📎 رفع PDF أو صورة جديدة</span></button>
+          <button class="plus-menu-item" id="open-vault-btn" type="button"><span>🗄️ اختيار من ملفات الخزنة</span></button>
           <button class="plus-menu-item" id="web-toggle-btn" type="button"><span>🌐 البحث الحي بالويب</span><span id="web-badge">متوقف</span></button>
         </div>
 
         <footer>
           <input type="file" id="file-input" accept=".pdf,.txt,.md,.csv,.json,image/*" multiple hidden />
           <div class="composer-pill">
-            <button class="pill-circle-btn" id="plus-btn" type="button" title="إضافات">+</button>
-            <textarea id="prompt-input" rows="1" placeholder="كيف أستطيع مساعدتك اليوم؟"></textarea>
-            <button class="pill-ghost-btn" id="mic-btn" type="button" title="إدخال صوتي">🎤</button>
-            <button class="pill-circle-btn stop" id="stop-btn" type="button" title="إيقاف">⏹</button>
-            <button class="pill-circle-btn" id="send-btn" type="button" title="إرسال">⬆</button>
+            <button class="pill-circle-btn" id="plus-btn" type="button">+</button>
+            <textarea id="prompt-input" rows="1" placeholder="اسأل Gemini أو DeepSeek أو ارفع ملفاً..."></textarea>
+            <button class="pill-ghost-btn" id="mic-btn" type="button">🎤</button>
+            <button class="pill-circle-btn stop" id="stop-btn" type="button">⏹</button>
+            <button class="pill-circle-btn" id="send-btn" type="button">⬆</button>
           </div>
         </footer>
       </div>
 
       <div class="artifact-section" id="artifact-section">
         <div class="artifact-header">
-          <span id="artifact-title">✨ معاينة تفاعلية (Artifact)</span>
+          <span id="artifact-title">✨ معاينة تفاعلية</span>
           <div style="display:flex; gap:6px;">
             <button class="btn" id="download-artifact-btn" type="button">💾 حفظ</button>
             <button class="btn danger" id="close-artifact-btn" type="button">✕</button>
@@ -104,6 +118,6 @@
     </div>
   </main>
 
-  <script src="./app.js?v=3"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>
