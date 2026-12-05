@@ -1,10 +1,10 @@
 {
-  "name": "Adaptive Hybrid AI Workspace",
+  "name": "Artifact Sandbox - Adaptive Hybrid AI",
   "short_name": "HybridAI",
-  "start_url": "./index.html",
+  "start_url": "./artifact_sandbox.html",
   "display": "standalone",
-  "background_color": "#0d1117",
-  "theme_color": "#0d1117",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
   "dir": "rtl",
   "lang": "ar",
   "icons": []
