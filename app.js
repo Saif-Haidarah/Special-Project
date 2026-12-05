@@ -13,10 +13,9 @@ let currentArtifacts = {
   mermaid_code: "",
   sandbox_html: ""
 };
-
 let mermaidScriptLoaded = false;
 
-/* --- 1. IndexedDB Layer (Local Cache & Persistence) --- */
+/* --- 1. IndexedDB Layer --- */
 function openSessionsDB() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
@@ -61,7 +60,7 @@ async function clearAllSessionEntries() {
   });
 }
 
-/* --- 2. Thumb Edge-Swipe Drawer (< 100ms response via transform) --- */
+/* --- 2. Thumb Edge-Swipe Drawer --- */
 const drawer = document.getElementById("side-drawer");
 const backdrop = document.getElementById("drawer-backdrop");
 const edgeZone = document.getElementById("edge-swipe-zone");
@@ -89,7 +88,7 @@ edgeZone.addEventListener("pointerdown", (e) => {
 
 edgeZone.addEventListener("pointermove", (e) => {
   if (!isDraggingDrawer || dragStartX === null) return;
-  const deltaX = dragStartX - e.clientX; // السحب من اليمين إلى اليسار يفتح القائمة في RTL
+  const deltaX = dragStartX - e.clientX;
   const drawerWidth = drawer.offsetWidth || 300;
   const clamped = Math.max(0, Math.min(drawerWidth, deltaX));
   const offsetPercent = 100 - (clamped / drawerWidth) * 100;
@@ -109,7 +108,7 @@ document.getElementById("open-drawer-btn").addEventListener("click", () => setDr
 document.getElementById("close-drawer-btn").addEventListener("click", () => setDrawerOpen(false));
 backdrop.addEventListener("click", () => setDrawerOpen(false));
 
-/* --- 3. Config Loader & Server / Cloud Routing --- */
+/* --- 3. Config Loader & Routing --- */
 async function loadConfig() {
   try {
     const resp = await fetch("./config.json", { cache: "no-store" });
@@ -118,12 +117,10 @@ async function loadConfig() {
       appConfig = { ...appConfig, ...parsed };
     }
   } catch (_) {}
-
+  
   const serverOn = Boolean(appConfig.server_enabled && appConfig.server_url);
   document.getElementById("server-pill").textContent = serverOn ? "الخادم: متصل" : "الخادم: مقفل (وضع السحابة/JS)";
-  document.getElementById("mode-status").textContent = serverOn
-    ? "وضع الخادم الكامل + الذاكرة"
-    : "وضع المتصفح والسحابة الخفيف";
+  document.getElementById("mode-status").textContent = serverOn ? "وضع الخادم الكامل + الذاكرة" : "وضع المتصفح والسحابة الخفيف";
   document.getElementById("active-provider-badge").textContent = serverOn ? "Server Active" : "Browser + Cloud";
 }
 
@@ -132,7 +129,7 @@ function detectIntelligentArtifacts(text) {
   const htmlMatch = text.match(/```(?:html|svg)\s*([\s\S]*?)```/i);
   currentArtifacts.mermaid_code = mermaidMatch ? mermaidMatch[1].trim() : "";
   currentArtifacts.sandbox_html = htmlMatch ? htmlMatch[1].trim() : "";
-
+  
   const panel = document.getElementById("artifact-panel");
   const hasAny = Boolean(currentArtifacts.mermaid_code || currentArtifacts.sandbox_html);
   panel.hidden = !hasAny;
@@ -145,7 +142,7 @@ async function renderMermaidOnDemand() {
   if (!currentArtifacts.mermaid_code) return;
   stage.hidden = false;
   stage.textContent = "جاري تحميل عارض Mermaid...";
-
+  
   if (!mermaidScriptLoaded) {
     await new Promise((resolve, reject) => {
       const script = document.createElement("script");
@@ -180,12 +177,12 @@ async function queryBackendOrCloud(prompt) {
     if (resp.ok) {
       const data = await resp.json();
       return {
-        text: data.output_preview || data.reply || "",
+        text: data.output_preview || data.reply || " ",
         source: `${data.provider || "server"} (${data.model || ""})`
       };
     }
   }
-
+  
   const userKey = document.getElementById("cloud-api-key").value.trim();
   if (userKey) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${appConfig.cloud_fallback_model}:generateContent?key=${encodeURIComponent(userKey)}`;
@@ -199,18 +196,18 @@ async function queryBackendOrCloud(prompt) {
     });
     if (resp.ok) {
       const data = await resp.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || " ";
       return { text: reply, source: `Cloud Direct (${appConfig.cloud_fallback_model})` };
     }
   }
-
+  
   return {
     text: "الخادم مقفل حالياً ولم يُدخل مفتاح سحابي مباشر. يمكنك معاينة مخططات Mermaid وSVG محلياً أو تنزيل/استيراد بياناتك من القائمة الجانبية.",
     source: "Local Browser Mode"
   };
 }
 
-function appendMessageBubble(role, text, meta = "") {
+function appendMessageBubble(role, text, meta = " ") {
   const feed = document.getElementById("messages-feed");
   const card = document.createElement("article");
   card.className = `msg ${role}`;
@@ -231,7 +228,7 @@ async function refreshHistoryUI() {
   const entries = await getAllSessionEntries();
   document.getElementById("cache-count-pill").textContent = `IndexedDB: ${entries.length}`;
   const list = document.getElementById("history-list");
-  list.innerHTML = "";
+  list.innerHTML = " ";
   entries.slice(-10).reverse().forEach((item) => {
     const li = document.createElement("li");
     li.textContent = item.prompt.slice(0, 48);
@@ -245,7 +242,7 @@ async function refreshHistoryUI() {
   });
 }
 
-/* --- 4. Export JSON & Atomic Compressed Drive Migration --- */
+/* --- 4. Export & Migration --- */
 async function exportSessionsAsJsonFile() {
   const entries = await getAllSessionEntries();
   const payload = {
@@ -280,9 +277,7 @@ async function migrateCompressedToDrive() {
     headers: { "Content-Type": "application/json" },
     body: rawJson
   });
-  feedback.textContent = resp.ok
-    ? "تم الترحيل والحفظ الذري في Google Drive بنجاح."
-    : "تعذر الوصول إلى نقطة الترحيل في الخادم.";
+  feedback.textContent = resp.ok ? "تم الترحيل والحفظ الذري في Google Drive بنجاح." : "تعذر الوصول إلى نقطة الترحيل في الخادم.";
 }
 
 document.getElementById("prompt-form").addEventListener("submit", async (e) => {
@@ -292,11 +287,9 @@ document.getElementById("prompt-form").addEventListener("submit", async (e) => {
   if (!prompt) return;
   input.value = "";
   appendMessageBubble("user", prompt);
-
   const result = await queryBackendOrCloud(prompt);
   appendMessageBubble("assistant", result.text, result.source);
   detectIntelligentArtifacts(result.text);
-
   await saveSessionEntry({
     id: String(Date.now()),
     created_at: new Date().toISOString(),
